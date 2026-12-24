@@ -28,3 +28,5 @@ docs/facts.json
 next-env.d.ts
 tsconfig.tsbuildinfo
 spike/out/server.log
+docs/inspo/
+docs/style.json

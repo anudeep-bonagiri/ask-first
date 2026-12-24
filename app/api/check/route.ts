@@ -1,11 +1,14 @@
 import { hostAwake, scoreParagraphs } from "@/lib/detectors";
 import { splitParagraphs, countFlags, resultLine, checkQuestions, parseJsonArray, TOOLS_QUESTION, MIN_WORDS, type DetectorRow } from "@/lib/core";
 
+import { makeLimiter, overLimit } from "@/lib/limit";
+
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
 const CLAUDE_MODEL = "claude-haiku-5-5";
 const MAX_CHARS = 20000;
+const allowed = makeLimiter(5);
 
 type Part<T> = { connected: true; value: T } | { connected: false; why: string };
 
@@ -37,6 +40,8 @@ export async function POST(req: Request) {
   if (!essay || !watched) return Response.json({ error: "Paste both the flagged essay and the watched writing." }, { status: 400 });
   if (essay.length > MAX_CHARS || watched.length > MAX_CHARS)
     return Response.json({ error: `Each text can be at most ${MAX_CHARS} characters.` }, { status: 400 });
+
+  if (overLimit(allowed, req)) return Response.json({ error: "Too many checks from this network. Try again in ten minutes." }, { status: 429 });
 
   const key = (process.env.ANTHROPIC_API_KEY ?? "").trim();
   const host = (process.env.DETECTOR_URL ?? "").trim().replace(/\/$/, "");

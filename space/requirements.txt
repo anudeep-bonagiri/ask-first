@@ -1,1 +1,1 @@
-transformers>=4.44,<5
+transformers>=5,<6
