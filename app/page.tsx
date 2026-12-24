@@ -50,6 +50,13 @@ const sampleSheets: SheetData[] = SAMPLE_ORDER.map((key) => ({
   scores: sample.detectors.map((d) => d[key].scores),
 }));
 const sampleDetectors = sample.detectors.map((d) => d.name);
+// Pieces of real people's writing that at least one detector flagged, counted from the recorded run.
+const HUMAN: ("learners" | "college")[] = ["learners", "college"];
+const humanPieces = HUMAN.reduce((n, k) => n + sample.paragraphs[k].length, 0);
+const humanFlagged = HUMAN.reduce(
+  (n, k) => n + sample.paragraphs[k].filter((_, i) => sample.detectors.some((d) => d[k].scores[i] >= sample.threshold)).length,
+  0,
+);
 const sampleCannot = (human: "learners" | "college") =>
   cannotTell(sample.detectors.map((d) => ({ name: d.name, watched: d[human], control: d.machine })));
 
@@ -127,6 +134,7 @@ export default function Page() {
     firstBox.current?.focus({ preventScroll: true });
   }
 
+  const scoringOff = status !== null && status.detectorHost !== "awake";
   const det = result?.detectors.connected ? result.detectors.value : null;
   const qs = result?.questions.connected ? result.questions.value : null;
   const liveSheets: SheetData[] | null = result?.paragraphs
@@ -150,26 +158,35 @@ export default function Page() {
         <header className="pitch">
           <p className="mark">Ask First</p>
           <h1>Test the detector before you question the student.</h1>
+          <p className="found">
+            In our recorded run, at least one of three open detectors called {humanFlagged} of {humanPieces} pieces of real people's writing machine-written.
+          </p>
           <p className="lede">Paste the flagged essay and something the same student wrote while you watched. Three open detectors mark every paragraph of both, and of a machine essay on the same prompt.</p>
           <p className="actions">
-            <button type="button" className="go" onClick={toPaste}>
+            <button type="button" className={scoringOff ? "go quiet" : "go"} onClick={toPaste}>
               Paste your own
             </button>
-            <button
-              type="button"
-              className="link"
-              onClick={() => {
-                setFaceUp(!faceUp);
-                setPicked(null);
-              }}
-            >
-              {faceUp ? "Hide the names" : "Show the names"}
-            </button>
+            {faceUp && (
+              <button
+                type="button"
+                className="link"
+                onClick={() => {
+                  setFaceUp(false);
+                  setPicked(null);
+                }}
+              >
+                Hide the names
+              </button>
+            )}
           </p>
           {status && (
             <ul className="status">
               <li className={status.detectorHost === "awake" ? "ok" : "off"}>
-                Detectors: {status.detectorHost === "awake" ? "connected" : status.detectorHost === "not set" ? "not connected" : "host is not answering, it may be asleep"}
+                {status.detectorHost === "awake"
+                  ? "Detectors: connected"
+                  : status.detectorHost === "not set"
+                    ? "Live scoring is off: no detector host is connected. The sheets on this page are a recorded run."
+                    : "Live scoring is off: the detector host is not answering, it may be asleep. The sheets on this page are a recorded run."}
               </li>
               <li className={status.claudeKey ? "ok" : "off"}>Claude (control essay and questions): {status.claudeKey ? "connected" : "not connected"}</li>
             </ul>
@@ -177,7 +194,7 @@ export default function Page() {
         </header>
 
         <section className="desk" aria-label="Sample case">
-          <p className="ask">{faceUp ? "Two of these are real people's writing. One is a machine's." : "Two of these are real people's writing. One is a machine's. Tap the machine."}</p>
+          <p className="ask">{faceUp ? "Two of these were written by real people. One was written by a machine." : "Two of these were written by real people. One was written by a machine. Tap the sheet you think the machine wrote."}</p>
           <Sheets
             sheets={sampleSheets}
             detectors={sampleDetectors}
@@ -194,7 +211,7 @@ export default function Page() {
         </section>
         <div className="under">
           <p className="caption">
-            Sample, not a real student: public texts from <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>. Each bar of lines is one paragraph at its real length. The three margin squares are the three detectors, in this order: {sampleDetectors.join(", ")}. A square is yellow when that detector gave the paragraph a machine score of {sample.threshold} or more. Scores are from the recorded run in docs/PROOF.md.
+            Sample, not a real student: public texts from <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>. Each bar of lines is one paragraph at its real length. A square is yellow when that detector gave the paragraph a machine score of {sample.threshold} or more. Scores are from <a href="/proof">the recorded run</a>.
           </p>
           {faceUp && (
             <details>
@@ -232,6 +249,12 @@ export default function Page() {
 
       <form onSubmit={run} className="screen" ref={formRef} id="paste">
         <h2>Paste your own</h2>
+        {scoringOff && (
+          <p className="off-box">
+            Live scoring is off on this server, so your texts will get no squares and no counts.{" "}
+            {status?.claudeKey ? "You still get the questions and the page to print." : "Claude is not connected either, so only the fixed first question is printed."}
+          </p>
+        )}
         <label>
           <b>1. The flagged essay</b>
           <span>Remove the student's name first. Nothing you paste is saved.</span>

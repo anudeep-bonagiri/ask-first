@@ -60,14 +60,21 @@ export function Sheets({
 
   return (
     <div className="sheets-wrap">
-      <ol className="key" aria-label="Margin squares, left to right">
-        {detectors.map((d, i) => (
-          <li key={d}>
-            <b>{i + 1}</b>
-            {d}
-          </li>
-        ))}
-      </ol>
+      {detectors.length > 0 && (
+        <div className="legend">
+          <p>
+            <i className="box on" aria-hidden="true" />
+            <span className="sr">A yellow square</span> = one detector called this paragraph machine-written.
+          </p>
+          <ol className="key" aria-label="The three squares, left to right">
+            {detectors.map((d, i) => (
+              <li key={d}>
+                <b>{i + 1}</b> {d}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
       <div className={`sheets${faceUp ? " up" : ""}`} role="group" aria-label={label}>
         {sheets.map((s, si) => {
           let y = TOP;
@@ -82,7 +89,7 @@ export function Sheets({
           const rules = Array.from({ length: Math.floor((BOTTOM - TOP) / pitch) + 1 }, (_, i) => TOP + i * pitch);
           const total = flaggedTotal(s, threshold);
           return (
-            <div className={`sheet-col${picked === si ? " picked" : ""}`} key={s.key}>
+            <div className={`sheet-col${picked === si ? " picked" : ""}${!faceUp && onPick ? " pickable" : ""}`} key={s.key}>
               <div className="paper">
                 <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
                   <rect className="stock" x="0" y="0" width={W} height={H} />
@@ -91,7 +98,7 @@ export function Sheets({
                   ))}
                   <line className="rule margin" x1={MARGIN} x2={MARGIN} y1="0" y2={H} />
                   {detectors.map((_, d) => (
-                    <text className="col-no" key={d} x={2.4 + d * 7.5 + 3} y={8.6} textAnchor="middle">
+                    <text className="col-no" key={d} x={2.4 + d * 7.5 + 3} y={8.1} textAnchor="middle">
                       {d + 1}
                     </text>
                   ))}
@@ -113,13 +120,7 @@ export function Sheets({
                   ))}
                 </svg>
                 {s.missing && <p className="missing">{s.missing}</p>}
-                {!faceUp && onPick ? (
-                  <button type="button" className="pick" onClick={() => onPick(si)}>
-                    <span className="sr">
-                      Sheet {si + 1}: {s.paragraphs.length} paragraphs, {total ? `${total.flagged} of ${total.total} margin squares yellow` : "no squares"}. Pick this one.
-                    </span>
-                  </button>
-                ) : (
+                {!(!faceUp && onPick) &&
                   blocks.length > 0 && (
                     <button
                       type="button"
@@ -138,14 +139,13 @@ export function Sheets({
                     >
                       <span className="sr">{s.name}: read a paragraph with its scores.</span>
                     </button>
-                  )
-                )}
+                  )}
               </div>
               <div className="slip">
                 <div className="slip-in">
                   <span className="slip-back" aria-hidden={faceUp}>
                     <b>Sheet {si + 1}</b>
-                    <small>name face down</small>
+                    <small>{onPick ? "tap to pick" : "name face down"}</small>
                   </span>
                   <span className="slip-front" aria-hidden={!faceUp}>
                     <b>{s.name}</b>
@@ -153,6 +153,14 @@ export function Sheets({
                   </span>
                 </div>
               </div>
+              {!faceUp && onPick && (
+                // The whole sheet and its slip are one button.
+                <button type="button" className="pick whole" onClick={() => onPick(si)}>
+                  <span className="sr">
+                    Sheet {si + 1}: {s.paragraphs.length} paragraphs, {total ? `${total.flagged} of ${total.total} margin squares yellow` : "no squares"}. Pick this one.
+                  </span>
+                </button>
+              )}
               {faceUp && (
                 <p className="tally">
                   {total ? (
