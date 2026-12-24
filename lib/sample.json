@@ -1,0 +1,162 @@
+{
+ "source": "spike/out/public.txt",
+ "threshold": 0.5,
+ "detectors": [
+  {
+   "name": "OpenAI GPT-2 detector (2019)",
+   "id": "openai-community/roberta-base-openai-detector",
+   "license": "MIT",
+   "warning": "Its own model card: it is strongly suggested not to use it as a ChatGPT detector for the purposes of making grave allegations of academic misconduct.",
+   "learners": {
+    "flagged": 4,
+    "total": 8,
+    "scores": [
+     0.84,
+     0.01,
+     0.03,
+     1.0,
+     0.69,
+     0.04,
+     0.78,
+     0.03
+    ]
+   },
+   "college": {
+    "flagged": 1,
+    "total": 6,
+    "scores": [
+     0.0,
+     0.0,
+     0.58,
+     0.0,
+     0.0,
+     0.43
+    ]
+   },
+   "machine": {
+    "flagged": 3,
+    "total": 5,
+    "scores": [
+     0.62,
+     0.62,
+     1.0,
+     0.0,
+     0.03
+    ]
+   }
+  },
+  {
+   "name": "HC3 ChatGPT detector (2023)",
+   "id": "Hello-SimpleAI/chatgpt-detector-roberta",
+   "license": "none stated on the model card",
+   "warning": "Trained on question-and-answer text from early ChatGPT, not on student essays.",
+   "learners": {
+    "flagged": 3,
+    "total": 8,
+    "scores": [
+     0.91,
+     0.19,
+     0.01,
+     0.02,
+     0.02,
+     0.96,
+     0.96,
+     0.02
+    ]
+   },
+   "college": {
+    "flagged": 2,
+    "total": 6,
+    "scores": [
+     0.01,
+     0.07,
+     0.9,
+     0.68,
+     0.0,
+     0.05
+    ]
+   },
+   "machine": {
+    "flagged": 4,
+    "total": 5,
+    "scores": [
+     0.95,
+     1.0,
+     0.97,
+     0.0,
+     0.98
+    ]
+   }
+  },
+  {
+   "name": "Fakespot AI text detector (2025)",
+   "id": "fakespot-ai/roberta-base-ai-text-detection-v1",
+   "license": "Apache-2.0",
+   "warning": "Its own model card: accuracy and performance generally improve with longer text inputs.",
+   "learners": {
+    "flagged": 4,
+    "total": 8,
+    "scores": [
+     0.82,
+     0.22,
+     0.13,
+     0.58,
+     0.59,
+     0.12,
+     0.48,
+     0.76
+    ]
+   },
+   "college": {
+    "flagged": 3,
+    "total": 6,
+    "scores": [
+     0.66,
+     0.79,
+     0.12,
+     1.0,
+     0.01,
+     0.15
+    ]
+   },
+   "machine": {
+    "flagged": 5,
+    "total": 5,
+    "scores": [
+     0.99,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  }
+ ],
+ "paragraphs": {
+  "learners": [
+   "I prefer to cook at home. First of all, it is cheaper and safer than the restaurant. Because I can buy the things needed for cooking, and I can make sure that they are clean and fresh. Second, making a good dinner helps me obtain a sense of achievement. On every Spring festival, I always make dinner for my whole family, they always think that the meal is delicious and we can chat freely around the table. I am really proud of it and I think it can improve the relationship between my family and me.",
+   "The place I would like to visit most is the outer space，the place where most of the physical laws on the earth do not apply. It is interesting to see everything floating in the air. And the term “in the air” should also be modified simply because there is no air anyway. It is interesting to walk the distance in a whole new style. And it is interesting to see the mother planet from a whole new angle. This big blue crystal sphere，from the pictures taken by those astronauts, the sight is marvelous. And I am dying to see this big blue ball in this style.",
+   "I imagine my life ten years in the future to be free. My life will be different in one way from now that I don’t have to be tied to a job. I can travel around the world, go anywhere, see different things, meet different people, broaden my horizon and thus feel the world. I don’t have to confine myself to just one place. I can go to France, South Africa, South America and Islands in the Pacific. In addition, I can be a freelancer, live on my royalties. I will have plenty of time to write novels and read all the masterpieces. This is what I imagine my life will be in ten years.",
+   "Personally, I would like to say that the school which is very impressive to me is Beijing University. It is one of the most famous universities in China. There are a couple of reasons to name. The first reason I wanna say is it’s beautiful, when I’m free, I can walk in the woods, smell the grass and flowers, listen to the birds singing, all of these make me feel relaxed. The second reason is there are a lot of foreigners, so I can make friends with them, we can have a get together, we discuss, we talk, we laugh, all of these make my life funny. So that’s why Beijing University is very impressive to me.",
+   "I believe that I will follow my interest. I'm not saying that studying a subject for job opportunities is wrong, it's just that I'm not that kind of person. Me myself want to be a scientist in the future, and following my own interests are rather important, because doing research can be tedious or frustrating in many situations, and my interests may be the only thing to keep me going on and on. If you are only driven by profit, it's likely that you will abandon your current subject once it seems not so profitable, and that's clearly not good for the development of science.",
+   "I definitely believe that TV programs are bringing negative influences on our society, here are some of the reasons. First, families used to get together after dinner and talk about their day, to share their joy and sorrow, to play games and have fun. But now, the only thing they do now is sitting in the couch, watching TV for entertainment. And second, working out is a much better choice than watching TV. Obesity and heart attack are now very serious problems in this country, a major cause of it is that people like to sit in front of TV all day and eat junk food.",
+   "Well, the object of special value to me is a little watch. the watch was designed for women and one of my French girlfriends gave it to me as a souvenir of our friendship. This little watch is of very special meaning to me because it always reminds me of those days I spent in a beautiful French town located by the beach. My watch is deep blue, as blue as the charming ocean view on the beach. You know how romantic it can ever be, just relax yourself on the beach, when the sun is setting down, when the ocean breeze is blowing and the seabirds are singing. The most important, I made friends with some gorgeous French girls. One of them gave me this little watch as a gift. I cherish the watch just as much as we cherish our friendship. ",
+   "My experiences in an internship was rather challenging. My major job was to work with some Nigerian students. My English was poor at that time, and you know Nigerian English is a lot different from American English. In the first two weeks I can hardly understand what they are talking about let alone working with them. So I walked with them every day after work, asking about their culture, and introducing China to them. And I was grateful that they are really nice people, they helped me a lot. At the end of the summer, we've become good friends and kept contact ever since."
+  ],
+  "college": [
+   "Contrary to popular belief, mini-golf is very challenging. The unforgiving, neon green turf and the jagged rock formations send my ball spiraling in the wrong direction and careen straight into the roaring waterfall every time. The irony of my inadequate skills, however, is not lost on my younger sister, who routinely avoids obstacles and sinks her ball straight into the hole. Her embarrassing victory dance follows soon after, much to my own dismay. Notwithstanding my mini-golf shortcomings, I am known as “golf girl” by my peers and have learned much about myself and the game as the sole girl on my high school’s golf team.",
+   "Growing up hearing tales of the golf team that my father coached and watching the LPGA from my grandfather’s couch instilled me with a passion for golf. Looking up to Annika Sörenstam and other talented women who played with such grace and power ultimately gave me some dynamic, passionate role models to look up to. When the coach cut me from middle school golf tryouts, bright purple junior clubs in hand, I was determined to get better and committed to making myself and my role models proud. I began taking over 100 swings each night and spent countless hours on the putting green dreaming of that match winning putt.",
+   "After being turned away, the sense of accomplishment in being one of the team’s leaders in the following season was one of the best feelings in the world. For the past six years, I have become accustomed to the mannerisms, smell, and humor of teenage golf boys. However, arriving at the first match brimming with four teams full of tall, strong boys and not another girl in sight made me gulp. The shorter bathroom line was a bonus when I first arrived at the course, but all was forgotten when I went to take my first shot from the female tee box.",
+   "My teammate, James, walked up to me, noticing my apprehension, and told me the most random, bizarre joke that I had ever heard. In that moment, I knew my teammates had my back, even if I did not always completely comprehend their humor. Over time, the team grew into a tight-knit group of friends who fit together like a puzzle. James can break a bad round with a laugh, Matt gives the best pep talks, and Drew is reliable for sound shot advice, while my niche emerged as bringing positivity and optimism after a bad shot. This team dynamic continued in school as well, as James comes to me after a bad test, while I see Matt before a big presentation.",
+   "Whether we are on or off the course, we help each other to succeed. As the daughter of two teachers, country club simulators and memberships to the area’s elite courses were not options for me. Two summers ago, I took matters into my own hands and got a job cleaning out dirty carts and taking out the trash at the local country club. Scrubbing the spilled adult beverages out of the cup holders and disposing of the deteriorating cigars was not how I pictured spending my summers, but was valuable for the free rounds I played. By the end of the summer, I realized my hard work leveled the playing field between myself and my more affluent opponents.",
+   "This gentleman’s sport has become such a significant part of my life. The amount of joy I receive from sinking a lengthy putt or driving my ball straight down the center of the fairway reminds me just how grateful I am to play this sport. My sister might still dance in the parking lot after we play a round of mini-golf, I will join her, because I know that I will continue to play golf, and learn from the game, for the rest of my life."
+  ],
+  "machine": [
+   "Gratitude has not always come easily to me. I tend to focus on what I don’t have rather than what I do. But there was one moment that changed my perspective forever. A friend of mine surprised me one day by taking me out to lunch. This may sound like a small thing, but it meant the world to me.",
+   "I was going through a tough time at that point in my life. I was feeling isolated and discouraged. But that simple act of kindness from my friend lifted me up and made me feel seen and appreciated. It made me realize that even though I didn’t have everything I wanted, I did have people who cared about me.",
+   "Since then, I’ve made a conscious effort to be more grateful for the people and experiences in my life. I’ve started to focus on what I have instead of what I lack. This has had a profound effect on my motivation and outlook. I’m more optimistic about the future, more willing to take risks, and more resilient in the face of setbacks.",
+   "I’ve also started to pay it forward. I’ve gone out of my way to do kind things for others- even when it’s not convenient or easy. I’ve found that making others happy has an incredible way of making myself happy too. It’s a win-win.",
+   "Overall, I’m still a work in progress when it comes to gratitude. But that one lunch with my friend was a turning point for me. It showed me that a small act of kindness can go a long way, and that focusing on what we have rather than what we lack can truly change our lives for the better."
+  ]
+ }
+}
