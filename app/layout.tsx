@@ -5,6 +5,7 @@ import "@fontsource/libre-franklin/600.css";
 import "./globals.css";
 
 export const metadata = {
+  metadataBase: new URL("https://anudeepb.tech"),
   title: "Ask First",
   description: "Before you accuse a student of using AI, test the detector on their own writing and get five questions to ask.",
 };
