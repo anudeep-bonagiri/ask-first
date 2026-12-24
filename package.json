@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test lib/core.test.ts",
+    "test": "node --test lib/core.test.ts lib/detectors.test.ts",
     "spike": "python3 spike/run.py",
     "detectors": "spike/.venv/bin/python spike/server.py"
   },

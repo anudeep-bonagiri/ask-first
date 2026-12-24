@@ -1,3 +1,4 @@
+import { hostAwake, scoreParagraphs } from "@/lib/detectors";
 import { splitParagraphs, countFlags, resultLine, checkQuestions, parseJsonArray, TOOLS_QUESTION, MIN_WORDS, type DetectorRow } from "@/lib/core";
 
 export const runtime = "nodejs";
@@ -70,14 +71,7 @@ export async function POST(req: Request) {
   else if (!all.length) detectors = { connected: false, why: `No paragraph of ${MIN_WORDS} words or more to score.` };
   else {
     try {
-      const r = await fetch(`${host}/score`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ paragraphs: all }),
-        signal: AbortSignal.timeout(240_000),
-      });
-      if (!r.ok) throw new Error(`The detector host answered with error ${r.status}.`);
-      const d = await r.json();
+      const d = await scoreParagraphs(host, all);
       const a = parts.essay.kept.length;
       const b = a + parts.watched.kept.length;
       const list = (d.detectors as any[]).map((x) => {
@@ -133,13 +127,6 @@ export async function POST(req: Request) {
 export async function GET() {
   const host = (process.env.DETECTOR_URL ?? "").trim().replace(/\/$/, "");
   let detectorHost = "not set";
-  if (host) {
-    try {
-      const r = await fetch(`${host}/health`, { signal: AbortSignal.timeout(5000) });
-      detectorHost = r.ok ? "awake" : "not answering";
-    } catch {
-      detectorHost = "not answering";
-    }
-  }
+  if (host) detectorHost = (await hostAwake(host)) ? "awake" : "not answering";
   return Response.json({ claudeKey: Boolean((process.env.ANTHROPIC_API_KEY ?? "").trim()), detectorHost });
 }
