@@ -1,3 +1,7 @@
+import "@fontsource/besley/500.css";
+import "@fontsource/besley/800.css";
+import "@fontsource/libre-franklin/400.css";
+import "@fontsource/libre-franklin/600.css";
 import "./globals.css";
 
 export const metadata = {
