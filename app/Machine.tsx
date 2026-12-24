@@ -19,8 +19,10 @@ export type Slip = {
   scores: (number | null)[]; // this paragraph's score in every lane. null: the detector refused it
 };
 export type Lane = { name: string; href?: string };
+// "OpenAI GPT-2 detector (2019)" is "OpenAI GPT-2" at the head of a narrow lane.
+const short = (name: string) => name.replace(/\s*\(\d{4}\)$/, "").replace(/\s+(AI text |ChatGPT )?detector$/i, "").replace(/^OpenAI\s+/, "");
 
-type Geo = { w: number; h: number; gutter: number; laneW: number; sh: number; barH: number; y0: number; y1: number };
+type Geo = { w: number; h: number; gutter: number; laneW: number; sh: number; barH: number; gap: number; y0: number; y1: number };
 type Outcome = { cut: number; fell: number; through: number; machines: number; people: number; asked: number; askedTotal: number };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -35,7 +37,6 @@ export function Machine({
   initialUp = false,
   empty,
   top,
-  rest,
   foot,
   onTest,
 }: {
@@ -47,7 +48,6 @@ export function Machine({
   initialUp?: boolean;
   empty?: string; // why there are no slips
   top?: ReactNode;
-  rest?: ReactNode;
   foot?: ReactNode;
   onTest?: () => void;
 }) {
@@ -59,7 +59,7 @@ export function Machine({
   const grip = useRef<HTMLButtonElement>(null);
   const num = useRef<HTMLSpanElement>(null);
   const countN = useRef<HTMLSpanElement>(null);
-  const countBox = useRef<HTMLParagraphElement>(null);
+  const ticksEl = useRef<HTMLDivElement>(null);
   const peek = useRef<HTMLParagraphElement>(null);
   const els = useRef<(HTMLSpanElement | null)[]>([]);
 
@@ -73,6 +73,7 @@ export function Machine({
   const phase = useRef<"idle" | "drag" | "result">("idle");
   const timers = useRef<number[]>([]);
   const raf = useRef(0);
+  const run = useRef(0); // which let-go is live, so an older one that was still loading stops
   const audio = useRef<{ ctx: AudioContext; gain: GainNode; noise: AudioBuffer } | null>(null);
   const soundOn = useRef(false);
   const matter = useRef<typeof import("matter-js") | null>(null);
@@ -94,10 +95,13 @@ export function Machine({
       const h = el.clientHeight;
       const wide = w >= 900;
       const gutter = wide ? 56 : 30;
-      const laneW = (w - gutter - (wide ? 24 : 4)) / Math.max(1, lanes.length);
+      const laneW = (w - gutter - (wide ? 24 : 16)) / Math.max(1, lanes.length);
       const sh = wide ? 14 : 9;
-      const barH = wide ? 72 : 64;
-      setGeo((g) => (g && g.w === w && g.h === h ? g : { w, h, gutter, laneW, sh, barH, y0: h - barH - 6, y1: sh + 8 }));
+      const barH = wide ? 96 : 76;
+      // The bar lies across the scale and pushes everything under the cutoff down by its own height,
+      // so it never covers a slip or a tick. The band under 0.0 is where the fallen slips pile up.
+      const gap = barH + sh + 3;
+      setGeo((g) => (g && g.w === w && g.h === h ? g : { w, h, gutter, laneW, sh, barH, gap, y0: h - gap - (wide ? 36 : 24) - 6, y1: sh + 8 }));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -169,7 +173,6 @@ export function Machine({
       if (barBg.current) barBg.current.style.translate = t;
       if (barFront.current) barFront.current.style.translate = t;
       if (flood.current) flood.current.style.translate = t;
-      if (countBox.current) countBox.current.style.translate = t;
       let n = 0;
       slips.forEach((s, i) => {
         const el = els.current[i];
@@ -179,16 +182,20 @@ export function Machine({
         if (f) n++;
         const want = f ? "1" : "0";
         if (el.dataset.f !== want) el.dataset.f = want;
-        const on = !f && spot.y >= y && spot.y + geo.sh <= y + geo.barH ? "1" : "0";
-        if (el.dataset.b !== on) el.dataset.b = on;
+      });
+      // Ticks under the cutoff move down with the slips. The tick the bar is sitting on is the numeral on the grip.
+      Array.from(ticksEl.current?.children ?? []).forEach((el, i) => {
+        const t = el as HTMLElement;
+        const v = i / 10;
+        t.dataset.f = v >= c ? "1" : "0";
+        t.style.visibility = v >= c && y - yOf(v) < 9 ? "hidden" : "";
       });
       if (num.current) num.current.textContent = c.toFixed(2);
       if (countN.current) countN.current.textContent = String(n);
-      scene.current?.classList.toggle("tight", y < (variant === "first" ? (geo.w >= 900 ? 60 : 44) : 70));
       grip.current?.setAttribute("aria-valuenow", c.toFixed(2));
       grip.current?.setAttribute("aria-valuetext", `Cutoff ${c.toFixed(2)}. ${n} of ${slips.length} called machine.`);
     },
-    [geo, slips, spots, yOf, variant],
+    [geo, slips, spots, yOf],
   );
 
   const clearTimers = () => {
@@ -270,6 +277,7 @@ export function Machine({
   const letGo = useCallback(async () => {
     if (!geo || !slips.length || phase.current === "result") return;
     phase.current = "result";
+    const me = ++run.current;
     const c = cut.current;
     apply(c);
     setOpen(null);
@@ -303,7 +311,7 @@ export function Machine({
     }
 
     const M = matter.current ?? (matter.current = (await import("matter-js")).default ?? (await import("matter-js")));
-    if (phase.current !== "result") return;
+    if (me !== run.current || phase.current !== "result") return;
     const engine = M.Engine.create({ gravity: { x: 0, y: 1 } });
     const wall = { isStatic: true, friction: 0.9 };
     M.Composite.add(engine.world, [
@@ -346,17 +354,22 @@ export function Machine({
   }, [geo, slips, spots, apply, tally, tick]);
 
   // Arrival: the bar slides in, the yellow drops to it like a blind, then the outlines and the count set.
-  const arrived = useRef(false);
+  const arrived = useRef<Geo | null>(null);
   useEffect(() => {
     if (!geo) return;
     const root = scene.current!;
-    if (arrived.current) {
-      // A resize: put everything back at its score.
+    if (arrived.current && arrived.current !== geo) {
+      // A resize: put everything back at its score. If the slips were face up, turn them over again.
+      const wasUp = phase.current === "result";
+      arrived.current = geo;
       sendHome(false);
       apply(cut.current);
+      if (wasUp) letGo();
       return;
     }
-    arrived.current = true;
+    // Same measurements twice is React running the effect again in development: start the arrival over.
+    if (arrived.current) sendHome(false);
+    arrived.current = geo;
     if (initialUp) {
       root.classList.add("in", "set", "touched");
       apply(start);
@@ -374,11 +387,11 @@ export function Machine({
     later(() => {
       root.classList.add("drop");
       if (flood.current) flood.current.style.translate = `0 ${yOf(start)}px`;
-    }, 600);
+    }, 250);
     later(() => {
       root.classList.remove("drop");
       root.classList.add("set");
-    }, 1120);
+    }, 770);
     return clearTimers;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo]);
@@ -479,41 +492,61 @@ export function Machine({
   const faceUp = outcome !== null;
   const t0 = tally(start);
   const ticks = Array.from({ length: 11 }, (_, i) => i / 10);
+  const paras = new Set(slips.map((s) => s.para)).size;
+  const asked = slips.some((s) => s.kind === "q");
+  const footnotes = lanes.flatMap((l, i) => (refused[i] > 0 ? [`${short(l.name)} refused ${plural(refused[i], "paragraph", "paragraphs")} as too short, so it has ${plural(slips.filter((s) => s.lane === i).length, "slip", "slips")}.`] : []));
+  const makerNote = (
+    <>Detector 1, in its maker's own words: “strongly suggested not to use it as a ChatGPT detector for the purposes of making grave allegations of academic misconduct”</>
+  );
 
   return (
     <div className={`scene ${variant}`} ref={scene}>
       <div className="head">
         {top}
+        {slips.length > 0 && (
+          <p className="legend">
+            {faceUp ? (
+              <>
+                <i className="key m" /> Solid: a machine wrote it. <i className="key p" /> Outlined: a person did.{asked && <> <i className="key q" /> Dashed: the flagged essay.</>}
+              </>
+            ) : (
+              <>Each slip is one paragraph, face down<span className="wide">: {paras} paragraphs, {lanes.length} detectors</span>. The higher it sits, the surer that detector is a machine wrote it.</>
+            )}
+          </p>
+        )}
         <ol className="lane-heads" style={geo ? { paddingLeft: geo.gutter, paddingRight: geo.w - geo.gutter - geo.laneW * lanes.length } : undefined}>
           {lanes.map((l, i) => (
             <li key={l.name}>
-              <b>{i + 1}</b>
-              <span>{l.name}</span>
+              {l.href ? (
+                <a href={l.href} target="_blank" rel="noopener noreferrer">
+                  <b>{i + 1}</b>
+                  <span className="full">{l.name}</span>
+                  <span className="brief">{short(l.name)}</span>
+                </a>
+              ) : (
+                <span className="lane-name">
+                  <b>{i + 1}</b>
+                  <span className="full">{l.name}</span>
+                  <span className="brief">{short(l.name)}</span>
+                </span>
+              )}
             </li>
           ))}
         </ol>
       </div>
 
-      <div className="scale" ref={scale}>
+      <div className="scale" ref={scale} style={geo ? { ["--gap" as string]: `${geo.gap}px` } : undefined}>
         <div className="flood" ref={flood} />
         <div className="rules" />
-        <div className="ticks" aria-hidden="true" style={geo ? { ["--half" as string]: `${(geo.y0 - geo.y1) / 20}px` } : undefined}>
+        <div className="ticks" ref={ticksEl} aria-hidden="true" style={geo ? { ["--half" as string]: `${(geo.y0 - geo.y1) / 20}px` } : undefined}>
           {geo &&
             ticks.map((v) => (
-              <span key={v} style={{ translate: `0 ${yOf(v)}px` }}>
+              <span key={v} style={{ ["--y" as string]: `${yOf(v)}px` }}>
                 {v.toFixed(1)}
               </span>
             ))}
         </div>
         <div className="bar-bg" ref={barBg} style={geo ? { height: geo.barH } : undefined} />
-        {slips.length > 0 && (
-          <p className="count" ref={countBox} style={geo ? { ["--bar" as string]: `${geo.barH}px` } : undefined}>
-            <strong>
-              <span ref={countN}>{t0.flagged}</span> of {slips.length}
-            </strong>
-            <em>called machine</em>
-          </p>
-        )}
         <div className="slips" aria-hidden="true">
           {geo &&
             slips.map((s, i) => (
@@ -553,11 +586,14 @@ export function Machine({
             <i aria-hidden="true" />
             <span ref={num}>{start.toFixed(2)}</span>
           </button>
-          <p className="maker">
-            <span>Maker's note on detector 1, from its own model card: “it is strongly suggested not to use it as a ChatGPT detector for the purposes of making grave allegations of academic misconduct against undergraduates and others”</span>
-          </p>
-          {!faceUp && slips.length > 0 && (
-            <p className="hint">{keys ? "Arrow keys move the line. Press Enter to let go." : "Drag it to where it catches the machine and spares the people. Then let go."}</p>
+          <p className="maker">{makerNote}</p>
+          {slips.length > 0 && (
+            <p className="count">
+              <strong>
+                <span ref={countN}>{t0.flagged}</span> of {slips.length}
+              </strong>{" "}
+              <em>slips called machine</em>
+            </p>
           )}
         </div>
       </div>
@@ -565,20 +601,11 @@ export function Machine({
       <div className="floor">
         <div className="floor-main">
           <div className="rest" aria-hidden={faceUp} inert={faceUp}>
-            <ol className="strip">
-              {lanes.map((l, i) => (
-                <li key={l.name}>
-                  <b>{i + 1}</b>{" "}
-                  {l.href ? (
-                    <a href={l.href} target="_blank" rel="noopener noreferrer">{l.name}</a>
-                  ) : (
-                    l.name
-                  )}
-                  {refused[i] > 0 && `, refused ${refused[i]} as too short`}
-                </li>
-              ))}
-            </ol>
-            {rest}
+            {slips.length > 0 && (
+              <p className="hint">{keys ? "Arrow keys move the line. Press Enter to let go." : "Drag it to where it catches the machine and spares the people. Then let go."}</p>
+            )}
+            {slips.length > 0 && <p className="tip">Tap a slip to read its paragraph and scores.</p>}
+            <p className="maker-floor">{makerNote}</p>
           </div>
           <div className="result" aria-live="polite">
             {outcome && (
@@ -609,10 +636,15 @@ export function Machine({
           </div>
         </div>
         <div className="floor-foot">
-          <button type="button" className="sound" aria-pressed={sound} onClick={toggleSound}>
-            Sound {sound ? "on" : "off"}
-          </button>
-          {foot}
+          <div className="foot-text">
+            <button type="button" className="sound" aria-pressed={sound} onClick={toggleSound}>
+              Sound: {sound ? "on" : "off"}
+            </button>
+            {foot}
+            {footnotes.map((f) => (
+              <p className="footnote" key={f}>{f}</p>
+            ))}
+          </div>
         </div>
       </div>
 

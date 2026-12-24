@@ -150,7 +150,11 @@ export default function Page() {
       Paste your own
     </button>
   );
-  const statusLines = status && (
+  const statusLines = status && (status.detectorHost === "awake" && status.claudeKey ? (
+    <ul className="status">
+      <li className="ok">Live: detectors and Claude connected</li>
+    </ul>
+  ) : (
     <ul className="status">
       <li className={status.detectorHost === "awake" ? "ok" : "off"}>
         {status.detectorHost === "awake"
@@ -161,7 +165,7 @@ export default function Page() {
       </li>
       <li className={status.claudeKey ? "ok" : "off"}>Claude (control essay and questions): {status.claudeKey ? "connected" : "not connected"}</li>
     </ul>
-  );
+  ));
 
   return (
     <main>
@@ -177,22 +181,17 @@ export default function Page() {
           top={
             <div className="top-row">
               <p className="mark">Ask First</p>
+              <p className="pitch">For teachers. Before you accuse a student of using AI, test the detector on writing you watched them do.</p>
               {tools}
             </div>
           }
-          rest={
-            <>
-              <div className="tools-row">
-                <p className="mark">Ask First</p>
-                {tools}
-              </div>
-              {statusLines}
-            </>
-          }
           foot={
+            <>
+            {statusLines}
             <p className="caption">
               Sample, not a real student: public texts from <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>. Real paragraphs, and the real scores four open detectors gave them in <a href="/proof">the recorded run</a>.
             </p>
+            </>
           }
         />
 

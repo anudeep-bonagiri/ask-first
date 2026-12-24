@@ -9,6 +9,9 @@ export const metadata = {
   description: "Before you accuse a student of using AI, test the detector on their own writing and get five questions to ask.",
 };
 
+// Light only, on purpose: the scene is white ruled paper under a yellow highlighter, and it has no night version.
+export const viewport = { colorScheme: "only light" };
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
