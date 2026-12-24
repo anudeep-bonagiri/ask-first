@@ -85,7 +85,8 @@ for _ in range(200):
     held.append(balanced(rules[best], h[a:], m[b:]))
 split = {"runs": 200, "rules": len(rules), "tried": len(ids), "same_rule": wins, "held_out_balanced": round(sum(held) / len(held), 3), "all_essays_balanced": round(balanced(flags["ask-first"], human, machine), 3)}
 
-out = {"source": "Liang et al. 2023, spike/data/all_data.json", "threshold": CUT, "essays": len(SETS), "second_source": "GEDE, scores in spike/out/second.json", "detectors": rows, "split": split}
+polished = [i for i in range(len(SETS)) if i not in set(human) | set(machine)]
+out = {"source": "Liang et al. 2023, spike/data/all_data.json", "threshold": CUT, "essays": len(SETS), "second_source": "GEDE, scores in spike/out/second.json", "detectors": rows, "split": split, "polished": count(flags["ask-first"], polished)}
 json.dump(out, open(os.path.join(HERE, "out", "bench.json"), "w"), indent=1)
 L = [f"{len(SETS)} essays, cutoff {CUT}. In brackets: 95% interval in percent."]
 for r in rows:
@@ -97,5 +98,6 @@ for r in rows:
     if "p" in r:
         L.append("   Ask First against it, chance the gap is luck: " + ", ".join(f"{k} {v:.2g}" for k, v in r["p"].items()) + "; second set: " + ", ".join(f"{k} {v:.2g}" for k, v in q["p"].items()))
 L.append(f"Half-and-half check, {split['rules']} rules from {split['tried']} detectors, {split['runs']} random splits: the same rule was picked {wins} times; balanced accuracy on the unseen half {split['held_out_balanced']}, on all essays {split['all_essays_balanced']}")
+L.append(f"Real essays that GPT-4 polished, flagged by Ask First: {out['polished']['flagged']} of {out['polished']['total']}")
 open(os.path.join(HERE, "out", "bench.txt"), "w").write("\n".join(L) + "\n")
 print("\n".join(L))

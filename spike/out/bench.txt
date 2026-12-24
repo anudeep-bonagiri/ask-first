@@ -20,3 +20,4 @@ OpenAI GPT-2 detector (2019): machine essays caught 89 of 352 [21, 30]; real ess
    Second set, never used to choose: machine caught 208 of 514 [36, 45]; real flagged 14 of 514 [2, 5]; not native English 2 of 103 [1, 7]; right 708 of 1028
    Ask First against it, chance the gap is luck: human 0.041, learners 2.2e-10, machine 1e-70; second set: human 0.00024, machine 1.5e-92
 Half-and-half check, 213 rules from 9 detectors, 200 random splits: the same rule was picked 157 times; balanced accuracy on the unseen half 0.919, on all essays 0.922
+Real essays that GPT-4 polished, flagged by Ask First: 90 of 91

@@ -472,5 +472,13 @@
   "same_rule": 157,
   "held_out_balanced": 0.919,
   "all_essays_balanced": 0.922
+ },
+ "polished": {
+  "flagged": 90,
+  "total": 91,
+  "interval": [
+   94,
+   100
+  ]
  }
 }

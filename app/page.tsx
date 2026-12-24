@@ -33,6 +33,8 @@ const PASTE = "Paste your own essay";
 // "Desklib AI text detector (2025)" is "Desklib" in the first column of a table.
 const plainName = (name: string) => name.replace(/ \(\d{4}\)$/, "").replace(/ (AI text |ChatGPT )?detector$/i, "");
 const LANES = sample.detectors.length; // the chart has room for four; the tables show all of them
+// Real essays that GPT-4 polished, flagged by our rule. Worked out by spike/claims.py.
+const POLISHED = `${bench.polished.flagged} of ${bench.polished.total}`;
 const GEDE = "https://github.com/lukasgehring/Assessing-LLM-Text-Detection-in-Educational-Contexts";
 const LIANG = "https://hai.stanford.edu/news/ai-detectors-biased-against-non-native-english-writers";
 
@@ -199,7 +201,7 @@ export default function Page() {
         <h2>{PASTE}</h2>
         <label>
           <b>1. The flagged essay</b>
-          <span>Remove the student's name first. Nothing you paste is saved.</span>
+          <span>Take the student's name out first. We save nothing. The text goes to Hugging Face for the scores and to Anthropic for the questions.</span>
           <textarea ref={firstBox} value={essay} onChange={(e) => setEssay(e.target.value)} rows={5} required />
         </label>
         <label>
@@ -292,7 +294,7 @@ export default function Page() {
             <ul>
               <li>Paragraphs under {result.leftOut.minWords} words, not scored: {result.leftOut.essay} in the essay, {result.leftOut.watched} in the watched writing, {result.leftOut.control} in the control.</li>
               {qs ? (
-                qs.dropped.length ? qs.dropped.map((d, i) => <li key={i}>Dropped question: “{d.question}” {d.reason}</li>) : <li>No questions were dropped.</li>
+                qs.dropped.length ? qs.dropped.map((d, i) => <li key={i}>Question left out: “{d.question}” {d.reason}</li>) : <li>No question was left out.</li>
               ) : (
                 <li>Questions: {result.questions.connected ? "" : result.questions.why}</li>
               )}
@@ -362,10 +364,27 @@ export default function Page() {
 
       <div className="rest">
         <section className="screen bench" id="bench">
-          <h2>Ask First got {n(us.second.right)} of {n(us.second.total)} new essays right</h2>
+          <h2>It still wrongly flags {us.human.flagged} of {us.human.total} real essays</h2>
           <p>
-            It flags an essay only when three detectors agree, so it wrongly flagged {us.second.human.flagged} of {us.second.human.total} real student essays. On its own, each of those three wrongly flagged between{" "}
-            {Math.min(...ours.map((d) => d.second.human.flagged))} and {Math.max(...ours.map((d) => d.second.human.flagged))}.
+            That is why you ask first. It flags an essay only when three detectors agree. On its own, each of those three wrongly flagged between{" "}
+            {Math.min(...ours.map((d) => d.human.flagged))} and {Math.max(...ours.map((d) => d.human.flagged))}. I did not test paid detectors.
+          </p>
+          <table>
+            <thead>
+              <tr><th>Essays I chose the rule on</th><th>Machine essays caught, of {us.machine.total}</th><th>Real essays wrongly flagged, of {us.human.total}</th><th>English learners among those, of {us.learners.total}</th></tr>
+            </thead>
+            <tbody>
+              {bench.detectors.map((d) => (
+                <tr key={d.id} className={d === us ? "us" : undefined}><th scope="row">{plainName(d.name)}</th><td>{d.machine.flagged}</td><td>{d.human.flagged}</td><td>{d.learners.flagged}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="screen bench">
+          <h2>On an easier set, {us.second.human.flagged} of {us.second.human.total}</h2>
+          <p>
+            Student essays against plain essays by two chatbots. All of these detectors do better here, and the rule was already chosen.
           </p>
           <table>
             <thead>
@@ -374,21 +393,6 @@ export default function Page() {
             <tbody>
               {bench.detectors.map((d) => (
                 <tr key={d.id} className={d === us ? "us" : undefined}><th scope="row">{plainName(d.name)}</th><td>{d.second.machine.flagged}</td><td>{d.second.human.flagged}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-
-        <section className="screen bench">
-          <h2>On the harder set it still gets {us.human.flagged} of {us.human.total} real essays wrong</h2>
-          <p>That is why you ask first. I chose the rule on these {us.total} older essays, then ran it once on the {n(us.second.total)} above. I did not test paid detectors.</p>
-          <table>
-            <thead>
-              <tr><th>Essays I chose the rule on</th><th>Machine essays caught, of {us.machine.total}</th><th>Real essays wrongly flagged, of {us.human.total}</th><th>English learners among those, of {us.learners.total}</th></tr>
-            </thead>
-            <tbody>
-              {bench.detectors.map((d) => (
-                <tr key={d.id} className={d === us ? "us" : undefined}><th scope="row">{plainName(d.name)}</th><td>{d.machine.flagged}</td><td>{d.human.flagged}</td><td>{d.learners.flagged}</td></tr>
               ))}
             </tbody>
           </table>
@@ -440,6 +444,11 @@ export default function Page() {
           </ul>
           <p>GPTHero refuses paragraphs under 250 characters. Those are shown as too short, never as cleared.</p>
 
+          <h3>Where your text goes</h3>
+          <p>
+            This site saves nothing. Your paragraphs go to our detector server on Hugging Face, which saves nothing either. The essay and the prompt go to Anthropic, which says it <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" target="_blank" rel="noopener noreferrer">deletes API text within 30 days</a>, with some exceptions.
+          </p>
+
           <h3>The rules</h3>
           <p>Ask First flags a paragraph only when GPTHero, Desklib and TMR all flag it.</p>
           <p>A paragraph is flagged at a machine score of {sample.threshold} or more. Paragraphs under 30 words are left out, because detectors are least reliable on short text.</p>
@@ -451,12 +460,17 @@ export default function Page() {
 
           <h3>The two essay tests</h3>
           <p>
-            I compared {bench.split.rules} rules from {bench.split.tried} open detectors on the older set ({us.total} essays, <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>, by English learners, other students and GPT-3.5), picked one, then ran it once on the new set
-            ({n(us.second.total)} essays, <a href={GEDE} target="_blank" rel="noopener noreferrer">GEDE</a>, with machine essays by GPT-4o mini and Llama 3.3). Choosing on random halves of the older set, the same rule won {bench.split.same_rule} of {bench.split.runs} times.
+            I compared {bench.split.rules} rules from {bench.split.tried} open detectors on the first set ({us.total} essays, <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>, MIT license, by English learners, other students and GPT-3.5) and picked one. Choosing on random halves of it, the same rule won {bench.split.same_rule} of {bench.split.runs} times.
           </p>
           <p>
-            These are whole essays at a cutoff of {bench.threshold}. Single paragraphs are harder. English learners are part of the real essays, and the {bench.essays - us.total} real essays that GPT-4 polished are left out.
-            The essays are public, so a detector may have seen some of them in training. I did not test paid detectors.
+            The {bench.essays - us.total} real essays that GPT-4 polished are in neither count. The rule flags {POLISHED} of them, so it cannot tell a polished essay from a machine one.
+          </p>
+          <p>
+            Then I ran the same rule on {n(us.second.total)} essays from <a href={GEDE} target="_blank" rel="noopener noreferrer">GEDE</a> (CC BY-NC-SA 4.0, only scores kept here), with machine essays by GPT-4o mini and Llama 3.3. It got {n(us.second.right)} right. That set is easy: Desklib alone, at a much stricter cutoff picked afterwards, gets all of them right.
+            GEDE also draws on 402 argument essays that need their own download. I did not score those.
+          </p>
+          <p>
+            These are whole essays at a cutoff of {bench.threshold}. They are public, so a detector may have seen some of them in training.
           </p>
         </details>
         <footer className="screen">Ask First stores nothing and has no accounts. It never says guilty or not guilty.</footer>

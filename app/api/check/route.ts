@@ -113,9 +113,10 @@ export async function POST(req: Request) {
 
   // 3. Questions only the author could answer. Each quote is checked in code.
   // Claude gets the scored paragraphs, not the page as pasted, so a name or a class at the top never reaches it.
-  const read = parts.essay.kept.length ? parts.essay.kept.join("\n\n") : essay;
+  const read = parts.essay.kept.join("\n\n");
   let questions: Part<{ kept: any[]; dropped: any[] }>;
   if (!key) questions = { connected: false, why: `${OFF}, so it wrote no questions.` };
+  else if (!parts.essay.kept.length) questions = { connected: false, why: `The essay has no paragraph of ${MIN_WORDS} words or more, so there is too little to ask about.` };
   else {
     try {
       const reply = await claude(

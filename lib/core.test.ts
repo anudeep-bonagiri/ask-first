@@ -35,7 +35,7 @@ const row = (name: string, w: [number, number], c: [number, number] | null): Det
 test("result line: cannot tell when the student is flagged about as often as the machine", () => {
   const v = resultLine([row("A", [5, 8], [4, 6]), row("B", [6, 8], [5, 6]), row("C", [8, 8], [6, 6])]);
   assert.equal(v.kind, "cannot");
-  assert.equal(v.line, "You watched this student write, and C still flagged 8 of 8 paragraphs.");
+  assert.equal(v.line, "You watched this student write, and the C detector still flagged 8 of 8 paragraphs.");
   assert.match(v.detail, /^These detectors cannot tell this student from a machine\./);
 });
 
@@ -48,7 +48,7 @@ test("result line: says so when the detectors do separate them", () => {
 test("result line: mixed result names the detectors that cannot tell", () => {
   const v = resultLine([row("A", [0, 8], [6, 6]), row("B", [6, 8], [5, 6])]);
   assert.equal(v.kind, "mixed");
-  assert.match(v.line, /B still flagged 6 of 8/);
+  assert.match(v.line, /the B detector still flagged 6 of 8/);
   assert.match(v.detail, /^1 of 2 detectors cannot tell this student from a machine: B\./);
 });
 
@@ -159,8 +159,8 @@ test("drop line: on the teacher's own texts it never guesses who wrote the flagg
 });
 
 test("result line: opens with the watched writing and puts Ask First next to it", () => {
-  const v = resultLine([row("TMR (2026)", [4, 5], [3, 3]), row("A", [0, 5], [3, 3])], row("Ask First", [1, 5], [2, 2]));
-  assert.equal(v.line, "You watched this student write, and TMR still flagged 4 of 5 paragraphs. Ask First flagged 1 of 5.");
+  const v = resultLine([row("TMR AI text detector (2026)", [4, 5], [3, 3]), row("A", [0, 5], [3, 3])], row("Ask First", [1, 5], [2, 2]));
+  assert.equal(v.line, "You watched this student write, and the TMR detector still flagged 4 of 5 paragraphs. Ask First flagged 1 of 5.");
   assert.equal(resultLine([row("A", [0, 5], [3, 3])]).line, "No detector flagged the writing you watched.");
 });
 
@@ -212,4 +212,14 @@ test("the same text in both boxes is caught, whole or in part", () => {
   assert.ok(sameText(a, wrap(a)));
   assert.ok(sameText(`${a} ${prose(3, "b")}`, a));
   assert.ok(!sameText(a, prose(4, "b")));
+});
+
+test("a straight apostrophe finds the curly one, and the essay's own text is what is printed", () => {
+  const essay = "I learned golf on my grandfather\u2019s couch. I said a big \u201cthank you.\u201d";
+  const r = checkQuestions(essay, [
+    { quote: "I learned golf on my grandfather's couch.", question: "Why the couch?" },
+    { quote: 'I said a big "thank you".', question: "Why big?" },
+  ]);
+  assert.deepEqual(r.kept.map((q) => q.quote), ["I learned golf on my grandfather\u2019s couch."]);
+  assert.match(r.dropped[0].reason, /word for word/);
 });

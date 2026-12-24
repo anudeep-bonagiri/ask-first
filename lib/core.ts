@@ -115,7 +115,7 @@ export function resultLine(rows: DetectorRow[], askFirst: DetectorRow | null = n
   const left = thin.length && thin.length < rows.length ? ` Left out, too few paragraphs long enough to score: ${thin.map((r) => r.name).join(", ")}.` : "";
   if (left) rows = rows.filter((r) => !thin.includes(r));
   const worst = rows.reduce((a, b) => (rate(b.watched) > rate(a.watched) ? b : a));
-  const name = worst.name.replace(/ \(\d{4}\)$/, "");
+  const name = `the ${worst.name.replace(/ \(\d{4}\)$/, "").replace(/ (AI text |ChatGPT )?detector$/i, "")} detector`; // "TMR AI text detector (2026)" reads as "the TMR detector"
   const ours = askFirst && askFirst.watched.total >= MIN_WATCHED ? ` Ask First flagged ${askFirst.watched.flagged} of ${askFirst.watched.total}.` : "";
   const line = worst.watched.flagged
     ? `You watched this student write, and ${name} still flagged ${worst.watched.flagged} of ${worst.watched.total} paragraphs.${ours}`
@@ -174,20 +174,25 @@ export type Dropped = { quote: string; question: string; reason: string };
 const OFF_LIMITS = /\b(metadata|timestamps?|file (history|properties|name)|version history|revision history|edit history|keystrokes?|ip address)\b/i;
 const JUDGING = /\b(did you (really )?(write|use (ai|chatgpt|a chatbot))|prove|admit|confess|cheat(ed|ing)?)\b/i;
 
+/** Curly and straight quote marks count as the same. One character for one, so a place found here is the same place in the text. */
+const plainMarks = (s: string) => s.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"');
+
 /** Keep a question only if its quote is found word for word in the essay (line breaks and runs of
- *  spaces count as one space). Everything dropped is returned with the reason, so the screen can list it. */
+ *  spaces count as one space, curly and straight quote marks as the same). What is kept is the essay's own text. Everything dropped is returned with the reason, so the screen can list it. */
 export function checkQuestions(essay: string, proposed: unknown, want = 5): { kept: Question[]; dropped: Dropped[] } {
   const hay = squash(essay);
   const kept: Question[] = [];
   const dropped: Dropped[] = [];
   const list = Array.isArray(proposed) ? proposed : [];
   for (const item of list) {
-    const quote = squash(String((item as any)?.quote ?? ""));
+    const asked = squash(String((item as any)?.quote ?? ""));
+    const at = asked ? plainMarks(hay).indexOf(plainMarks(asked)) : -1;
+    const quote = at < 0 ? asked : hay.slice(at, at + asked.length);
     const question = squash(String((item as any)?.question ?? ""));
     const drop = (reason: string) => dropped.push({ quote, question, reason });
     if (!quote || !question) drop("Missing a quote or a question.");
     else if (words(quote) < 4) drop("The quote is under 4 words, too short to point at one sentence.");
-    else if (!hay.includes(quote)) drop("The quoted sentence is not in the essay word for word.");
+    else if (at < 0) drop("The quoted sentence is not in the essay word for word.");
     else if (OFF_LIMITS.test(question)) drop("It asks about files or timestamps, not about the writing.");
     else if (JUDGING.test(question)) drop("It accuses or asks for a confession.");
     else if (kept.some((k) => k.quote === quote)) drop("Another question already uses this sentence.");
