@@ -563,9 +563,6 @@ export function Machine({
   ].filter(Boolean).join(", ");
   const byPeople = variant === "first" ? "of them written by people" : "of them on writing you watched";
   const footnotes = variant === "embed" ? refusalNotes(slips, lanes) : []; // the first screen keeps these behind its notes link
-  const makerNote = (
-    <>Detector 1, in its maker's own words: “strongly suggested not to use it as a ChatGPT detector for the purposes of making grave allegations of academic misconduct”</>
-  );
 
   return (
     <div className={`scene ${variant}${side ? " has-side" : ""}`} ref={scene}>
@@ -581,7 +578,7 @@ export function Machine({
               <b>Arrow keys move the bar. Press Enter to let go.</b>
             ) : (
               <>
-                {paras} paragraphs, face down: {who}. <b>Drag the bar to catch the machine and spare the people. Then let go.</b>
+                <b>Drag the bar to catch the machine. Then let go.</b>
               </>
             )}
           </p>
@@ -691,7 +688,6 @@ export function Machine({
         <div className="floor-main">
           <div className="rest" aria-hidden={faceUp} inert={faceUp}>
             {slips.length > 0 && <p className="tip">Tap a slip to read it.</p>}
-            <p className="maker-floor">{makerNote}</p>
             {teaser}
           </div>
           <div className="result" aria-live="polite">

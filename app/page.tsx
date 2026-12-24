@@ -219,19 +219,16 @@ export default function Page() {
           teaser={
             shortestQ && (
               <div className="teaser">
-                <p><b>Then ask {sampleQs.length} questions only the author could answer.</b> Sample:</p>
-                <q>{shortestQ.quote}</q>
-                <p>{shortestQ.question} <a href="#five">All {sampleQs.length}</a></p>
+                <p><b>Then ask {sampleQs.length} questions only the author could answer.</b> <a href="#five">See them</a></p>
               </div>
             )
           }
           foot={
             <>
               <p className="caption">
-                Recorded sample run, not live. Not a real student.{" "}
-                <a href="#notes" onClick={() => notesRef.current && (notesRef.current.open = true)}>Notes on this chart</a>
+                Recorded sample.{" "}
+                <a href="#notes" onClick={() => notesRef.current && (notesRef.current.open = true)}>About this chart</a>
               </p>
-              {scoringOff || (status && !status.claudeKey) ? statusLines : null}
             </>
           }
         />
@@ -256,7 +253,7 @@ export default function Page() {
       )}
 
       <details className="screen sample-more" id="notes" ref={notesRef}>
-        <summary>Notes on this chart: where it comes from, how to read it, counts per detector</summary>
+        <summary>About this chart</summary>
         <p className="detail">
           This chart is <a href="/proof">a recorded run</a>, not live. Sample, not a real student: public texts from <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>, with the real scores four open detectors gave them.
           {sampleNotes.map((f) => ` ${f}`).join("")} They are open, so anyone can run them again and check. Paid school tools are closed. The tables further down add two more open detectors.
