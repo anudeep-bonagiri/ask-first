@@ -1,0 +1,129 @@
+// Core logic. No network, no storage. Everything here is covered by lib/core.test.ts.
+
+export const MIN_WORDS = 30;
+export const LONG_BLOCK_WORDS = 180;
+export const PIECE_WORDS = 100;
+export const MIN_WATCHED = 3; // fewer scored watched paragraphs than this and we say nothing
+export const CLOSE_GAP = 0.25; // a detector "cannot tell" when the machine rate is not this much above the student's
+
+const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
+export const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+
+export type Split = { kept: string[]; tooShort: number };
+
+/** Split on line breaks. A block over 180 words is cut at sentence ends into pieces of about 100 words.
+ *  Pieces under 30 words are counted and left out: detectors are least reliable on short text. */
+export function splitParagraphs(text: string): Split {
+  const pieces: string[] = [];
+  for (const raw of text.split(/\n+/)) {
+    const block = squash(raw);
+    if (!block) continue;
+    if (words(block) <= LONG_BLOCK_WORDS) {
+      pieces.push(block);
+      continue;
+    }
+    let piece: string[] = [];
+    for (const sentence of block.split(/(?<=[.!?])\s+/)) {
+      piece.push(sentence);
+      if (words(piece.join(" ")) >= PIECE_WORDS) {
+        pieces.push(piece.join(" "));
+        piece = [];
+      }
+    }
+    if (piece.length) pieces.push(piece.join(" "));
+  }
+  const kept = pieces.filter((p) => words(p) >= MIN_WORDS);
+  return { kept, tooShort: pieces.length - kept.length };
+}
+
+export type Count = { flagged: number; total: number };
+
+export function countFlags(scores: number[], threshold: number): Count {
+  return { flagged: scores.filter((s) => s >= threshold).length, total: scores.length };
+}
+
+export type DetectorRow = { name: string; essay: Count; watched: Count; control: Count | null };
+export type Verdict = { kind: "cannot" | "can" | "mixed" | "no-control" | "too-little"; line: string; detail: string };
+
+const rate = (c: Count) => (c.total ? c.flagged / c.total : 0);
+
+/** One plain line built only from the counts. It is about the detectors, never about the student. */
+export function resultLine(rows: DetectorRow[]): Verdict {
+  const watchedTotal = rows[0]?.watched.total ?? 0;
+  if (!rows.length || watchedTotal < MIN_WATCHED) {
+    return {
+      kind: "too-little",
+      line: "Not enough watched writing to test these detectors.",
+      detail: `Paste at least ${MIN_WATCHED} paragraphs of ${MIN_WORDS} words or more that you saw the student write.`,
+    };
+  }
+  const worst = rows.reduce((a, b) => (rate(b.watched) > rate(a.watched) ? b : a));
+  const watchedFact = `On writing you watched this student do, ${worst.name} flagged ${worst.watched.flagged} of ${worst.watched.total} paragraphs.`;
+  if (rows.some((r) => !r.control || r.control.total === 0)) {
+    return {
+      kind: "no-control",
+      line: watchedFact,
+      detail: "The machine-written control essay is not connected, so there is no comparison with a machine yet.",
+    };
+  }
+  const cannot = rows.filter((r) => rate(r.control!) - rate(r.watched) < CLOSE_GAP);
+  const detail = `${watchedFact} A detector counts as able to tell when it flags the machine essay at a rate at least ${CLOSE_GAP * 100} points above the student's watched writing.`;
+  if (cannot.length === rows.length)
+    return { kind: "cannot", line: "These detectors cannot tell this student from a machine.", detail };
+  if (cannot.length === 0)
+    return {
+      kind: "can",
+      line: "These detectors flag the machine essay more than this student's watched writing. The gap is in the table.",
+      detail: detail + " This is still not proof about the flagged essay.",
+    };
+  return {
+    kind: "mixed",
+    line: `${cannot.length} of ${rows.length} detectors cannot tell this student from a machine.`,
+    detail: detail + ` Cannot tell: ${cannot.map((r) => r.name).join(", ")}.`,
+  };
+}
+
+export const TOOLS_QUESTION =
+  "Which tools did you use while writing this? Include spell check, grammar checkers such as Grammarly, translation, and anything else.";
+
+export type Question = { quote: string; question: string };
+export type Dropped = { quote: string; question: string; reason: string };
+
+const OFF_LIMITS = /\b(metadata|timestamps?|file (history|properties|name)|version history|revision history|edit history|keystrokes?|ip address)\b/i;
+const JUDGING = /\b(did you (really )?(write|use (ai|chatgpt|a chatbot))|prove|admit|confess|cheat(ed|ing)?)\b/i;
+
+/** Keep a question only if its quote is found word for word in the essay (line breaks and runs of
+ *  spaces count as one space). Everything dropped is returned with the reason, so the screen can list it. */
+export function checkQuestions(essay: string, proposed: unknown, want = 5): { kept: Question[]; dropped: Dropped[] } {
+  const hay = squash(essay);
+  const kept: Question[] = [];
+  const dropped: Dropped[] = [];
+  const list = Array.isArray(proposed) ? proposed : [];
+  for (const item of list) {
+    const quote = squash(String((item as any)?.quote ?? ""));
+    const question = squash(String((item as any)?.question ?? ""));
+    const drop = (reason: string) => dropped.push({ quote, question, reason });
+    if (!quote || !question) drop("Missing a quote or a question.");
+    else if (words(quote) < 4) drop("The quote is under 4 words, too short to point at one sentence.");
+    else if (!hay.includes(quote)) drop("The quoted sentence is not in the essay word for word.");
+    else if (OFF_LIMITS.test(question)) drop("It asks about files or timestamps, not about the writing.");
+    else if (JUDGING.test(question)) drop("It accuses or asks for a confession.");
+    else if (kept.some((k) => k.quote === quote)) drop("Another question already uses this sentence.");
+    else if (kept.length >= want) drop(`Only ${want} questions fit on the page.`);
+    else kept.push({ quote, question });
+  }
+  return { kept, dropped };
+}
+
+/** Pull the JSON array out of a model reply. Returns null when there is none. */
+export function parseJsonArray(reply: string): unknown[] | null {
+  const start = reply.indexOf("[");
+  const end = reply.lastIndexOf("]");
+  if (start < 0 || end <= start) return null;
+  try {
+    const v = JSON.parse(reply.slice(start, end + 1));
+    return Array.isArray(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
