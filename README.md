@@ -10,7 +10,7 @@ This file describes only what runs today.
   - `openai-community/roberta-base-openai-detector` (MIT). Its own model card says not to use it for "grave allegations of academic misconduct".
   - `Hello-SimpleAI/chatgpt-detector-roberta` (no license stated on its card).
   - `fakespot-ai/roberta-base-ai-text-detection-v1` (Apache-2.0).
-  - [GPTHero](https://github.com/blueturboguy07/gpthero) (MIT, December 2026). Its detector code is copied unchanged into `space/gpthero/` with its license. It runs the open Vanguard model (`ShantanuT01/vanguard-ai-text-detector`, MIT) plus nine writing-style counts. It refuses text under 250 characters, and the page says "too short" instead of counting that as cleared. We did not build this detector. Its rewriting tool is not included.
+  - [GPTHero](https://github.com/blueturboguy07/gpthero) (MIT, December 2026). Its detector code is copied unchanged into `space/gpthero/` with its license. It runs the open Vanguard model (`ShantanuT01/vanguard-ai-text-detector`, MIT) plus nine writing-style counts. It refuses text under 250 characters, and the page says "too short" instead of counting that as cleared. Its rewriting tool is not included.
 - **A 749-essay test of all four.** `spike/bench.py` scores every essay in the Liang et al. 2023 data. Results are in `spike/out/bench.txt` and on the page. The machine essays are from GPT-3.5, so it says nothing about newer models.
 - **A recorded run on public essays.** `spike/run.py --public` scores real essays by English learners and a GPT-3.5 essay from Liang et al. 2023 (`spike/data/all_data.json`, MIT). The output of the last run is in `spike/out/public.txt` and in `docs/PROOF.md`.
 - **A detector host.** `spike/server.py` serves the same four detectors over HTTP (`POST /score`).

@@ -425,7 +425,7 @@ export default function Page() {
             </li>
           ))}
         </ul>
-        <p>GPTHero is an open detector released in December 2026. It runs the open Vanguard model plus nine writing-style counts. Its code is used here unchanged, under its MIT license. It refuses paragraphs under 250 characters, and those are shown as too short, never as cleared.</p>
+        <p>GPTHero refuses paragraphs under 250 characters. Those are shown as too short, never as cleared.</p>
         <p>A paragraph is flagged at a machine score of {sample.threshold} or more. Paragraphs under 30 words are left out, because detectors are least reliable on short text.</p>
         <p>A detector counts as able to tell when it flags the machine essay at a rate at least {CLOSE_GAP * 100} points above the watched writing. That rule is this page's own choice. It is not from a paper.</p>
         <p>
