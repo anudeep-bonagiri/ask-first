@@ -47,6 +47,11 @@ export type Verdict = { kind: "cannot" | "can" | "mixed" | "no-control" | "too-l
 
 const rate = (c: Count) => (c.total ? c.flagged / c.total : 0);
 
+/** The detectors whose machine rate is not at least CLOSE_GAP above the rate on the human text. */
+export function cannotTell(rows: { name: string; watched: Count; control: Count | null }[]) {
+  return rows.filter((r) => r.control !== null && rate(r.control) - rate(r.watched) < CLOSE_GAP);
+}
+
 /** One plain line built only from the counts. It is about the detectors, never about the student. */
 export function resultLine(rows: DetectorRow[]): Verdict {
   const watchedTotal = rows[0]?.watched.total ?? 0;
@@ -66,7 +71,7 @@ export function resultLine(rows: DetectorRow[]): Verdict {
       detail: "The machine-written control essay is not connected, so there is no comparison with a machine yet.",
     };
   }
-  const cannot = rows.filter((r) => rate(r.control!) - rate(r.watched) < CLOSE_GAP);
+  const cannot = cannotTell(rows);
   const detail = `${watchedFact} A detector counts as able to tell when it flags the machine essay at a rate at least ${CLOSE_GAP * 100} points above the student's watched writing.`;
   if (cannot.length === rows.length)
     return { kind: "cannot", line: "These detectors cannot tell this student from a machine.", detail };
