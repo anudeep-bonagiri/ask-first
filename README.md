@@ -20,13 +20,15 @@ This file describes only what runs today.
   - Limits: whole essays, not paragraphs. Both sets are public, so a detector may have seen some of them in training. No paid detector was tested.
 - **A recorded run on public essays.** `spike/run.py --public` scores real essays by English learners and a GPT-3.5 essay from Liang et al. 2023 (`spike/data/all_data.json`, MIT). The output of the last run is in `spike/out/public.txt` and in `docs/PROOF.md`.
 - **A detector host.** `spike/server.py` serves the same six detectors over HTTP (`POST /score`).
-- **One screen.** A Next.js page where a teacher pastes the flagged essay, writing they watched the student do, and the assignment prompt. It shows a table of flagged counts per detector, one plain result line built from those counts, a list of what was left out, and a one-page print plan.
+- **The first screen.** Real paragraphs from the recorded run, face down on a scale at the scores four of the detectors gave them. Drag the bar and let go, or press "See who wrote them", and the slips turn over: the big line counts how many of the paragraphs called machine-written were written by people. Every count is worked out from the recorded scores.
+- **Your own texts.** Below that, a teacher pastes the flagged essay, writing they watched the student do, and the assignment prompt. It shows a table of flagged counts per detector, one plain result line built from those counts, a list of what was left out, and a one-page print plan.
 - **The quote check.** Every question must quote a sentence that is in the essay word for word, or code drops it and lists it on screen. Questions about files or timestamps, and questions that accuse, are dropped too.
 
-## What is not connected yet
+## What it depends on, and what is not done
 
-- Scoring runs on a free Hugging Face Space (`space/`), set with `DETECTOR_URL`. It sleeps when nobody uses it, and the first check after that took about 40 seconds. Without `DETECTOR_URL` the screen says "not connected" and shows no scores.
-- The Claude control essay and the essay questions need `ANTHROPIC_API_KEY`. Until then the screen says "not connected" and the plan shows only the fixed first question.
+- Scoring runs on a free Hugging Face Space (`space/`), set with `DETECTOR_URL`. It sleeps when nobody uses it, and the first check after that took about 40 seconds. If the Space is asleep, the page says so once you start to paste. If it does not answer, or `DETECTOR_URL` is not set, the page says there are no scores and shows none.
+- The Claude control essay and the essay questions need `ANTHROPIC_API_KEY`. Without it the page says Claude is switched off, and the plan shows only the fixed first question.
+- No teacher has used it with a real student yet, and no paid detector was tested.
 
 ## Run it
 

@@ -86,7 +86,7 @@ export function resultLine(rows: DetectorRow[]): Verdict {
     return {
       kind: "no-control",
       line: watchedFact,
-      detail: "The machine-written control essay is not connected, so there is no comparison with a machine yet.",
+      detail: "There is no machine-written essay to compare with, so this says nothing yet about a machine.",
     };
   }
   const cannot = cannotTell(rows);
@@ -104,6 +104,32 @@ export function resultLine(rows: DetectorRow[]): Verdict {
     line: `${cannot.length} of ${rows.length} detectors cannot tell this student from a machine.`,
     detail: detail + ` Cannot tell: ${cannot.map((r) => r.name).join(", ")}.`,
   };
+}
+
+/** What the bar caught when it was let go, counted in slips: one detector's score for one paragraph. */
+export type Drop = { flagged: number; fell: number; through: number; machines: number; asked: number; askedTotal: number };
+
+/** The result of a drop: one big line about the people it caught, one small line about what it missed.
+ *  noPlace is true when no cutoff at all would catch every machine slip and spare every person. */
+export function dropLine(d: Drop, noPlace: boolean | null, watched = false): { big: string; small: string } {
+  const [one, many] = watched ? ["is writing you watched", "are writing you watched"] : ["was written by a person", "were written by people"];
+  const big = !d.flagged
+    ? "Nothing here is called machine-written."
+    : !d.fell
+      ? `No slip above the bar ${one}.`
+      : d.flagged === 1
+        ? `The one slip above the bar ${one}.`
+        : `${d.fell} of those ${d.flagged} ${d.fell === 1 ? one : many}.`;
+  const small = [
+    !d.machines
+      ? "There was no machine essay to compare with."
+      : d.through
+        ? `${d.through} machine ${d.through === 1 ? "slip" : "slips"} got through.`
+        : "Every machine slip was caught.",
+    d.askedTotal ? `${d.asked} of ${d.askedTotal} slips from the flagged essay sit above the bar. Nobody knows who wrote those.` : "",
+    noPlace === true ? "No place on this scale gets both mistakes to zero." : noPlace === false ? "Here, a bar between the two groups gets both mistakes to zero." : "",
+  ];
+  return { big, small: small.filter(Boolean).join(" ") };
 }
 
 export const TOOLS_QUESTION =

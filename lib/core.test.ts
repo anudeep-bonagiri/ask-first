@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitParagraphs, countFlags, agreeScores, resultLine, checkQuestions, parseJsonArray, type DetectorRow } from "./core.ts";
+import { splitParagraphs, countFlags, agreeScores, dropLine, resultLine, checkQuestions, parseJsonArray, type DetectorRow } from "./core.ts";
 
 const sentence = (n: number, tag = "word") => Array.from({ length: n }, (_, i) => `${tag}${i}`).join(" ") + ".";
 
@@ -55,7 +55,7 @@ test("result line: no machine claim without a control essay", () => {
   const v = resultLine([row("A", [5, 8], null)]);
   assert.equal(v.kind, "no-control");
   assert.doesNotMatch(v.line, /machine/);
-  assert.match(v.detail, /not connected/);
+  assert.match(v.detail, /no machine-written essay to compare with/);
 });
 
 test("result line: refuses to speak on fewer than 3 watched paragraphs", () => {
@@ -137,4 +137,22 @@ test("the recorded claims: Ask First is right most often, flags fewest real essa
   // The price, said in the README: it misses more machine essays than the best detector on the older set.
   assert.equal(us.machine.total - us.machine.flagged, 10);
   assert.equal(rest[0].machine.total - rest[0].machine.flagged, 3);
+});
+
+test("drop line: counts the people the bar caught and the machine slips it missed", () => {
+  const d = { flagged: 39, fell: 23, through: 3, machines: 19, asked: 0, askedTotal: 0 };
+  assert.deepEqual(dropLine(d, true), {
+    big: "23 of those 39 were written by people.",
+    small: "3 machine slips got through. No place on this scale gets both mistakes to zero.",
+  });
+  assert.equal(dropLine({ ...d, fell: 1 }, true).big, "1 of those 39 was written by a person.");
+  assert.equal(dropLine({ ...d, fell: 0, through: 1 }, null).big, "No slip above the bar was written by a person.");
+  assert.equal(dropLine({ ...d, fell: 0, through: 1 }, null).small, "1 machine slip got through.");
+  assert.equal(dropLine({ ...d, flagged: 0, fell: 0 }, true).big, "Nothing here is called machine-written.");
+});
+
+test("drop line: on the teacher's own texts it never guesses who wrote the flagged essay", () => {
+  const l = dropLine({ flagged: 9, fell: 2, through: 0, machines: 0, asked: 7, askedTotal: 12 }, null, true);
+  assert.equal(l.big, "2 of those 9 are writing you watched.");
+  assert.equal(l.small, "There was no machine essay to compare with. 7 of 12 slips from the flagged essay sit above the bar. Nobody knows who wrote those.");
 });

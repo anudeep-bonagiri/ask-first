@@ -1,10 +1,11 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { dropLine, type Drop } from "@/lib/core";
 
 // The detector's cutoff as a machine. A ruled scale runs from 0.0 at the floor to 1.0 at the top.
 // One ink bar lies across it at the cutoff and yellow floods everything above the bar.
 // Every slip is one paragraph, placed at the score one detector gave it, face down.
-// Drag the bar, let go, and the slips turn over: marks on people's writing fall to the floor.
+// Drag the bar and let go, or press the button: the slips turn over and the ones people wrote fall to the floor.
 // Nothing here is typed in. Every count is taken from the slips passed in.
 
 export type Slip = {
@@ -18,14 +19,11 @@ export type Slip = {
   text: string;
   scores: (number | null)[]; // this paragraph's score in every lane. null: the detector refused it
 };
-export type Lane = { name: string; href?: string };
+export type Lane = { name: string };
 // "OpenAI GPT-2 detector (2019)" is "OpenAI GPT-2" at the head of a narrow lane.
 const short = (name: string) => name.replace(/\s*\(\d{4}\)$/, "").replace(/\s+(AI text |ChatGPT )?detector$/i, "").replace(/^OpenAI\s+/, "");
 
-const year = (name: string) => name.match(/\((\d{4})\)$/)?.[1] ?? "";
-
 type Geo = { w: number; h: number; wide: boolean; gutter: number; laneW: number; sh: number; barH: number; lift: number; gap: number; y0: number; y1: number };
-type Outcome = { cut: number; fell: number; through: number; machines: number; people: number; asked: number; askedTotal: number };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const calm = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -43,28 +41,26 @@ export function Machine({
   slips,
   lanes,
   start,
-  people,
   variant,
+  title,
+  hint,
+  action,
+  caption,
+  nav,
   initialUp = false,
-  empty,
-  top,
-  side,
-  teaser,
-  foot,
-  onTest,
+  onNext,
 }: {
   slips: Slip[];
   lanes: Lane[];
   start: number;
-  people: string; // how the result line names the human writing
   variant: "first" | "embed";
+  title: ReactNode;
+  hint: string; // one line: what a slip is and what to do
+  action: string; // the button that lets go for someone who does not drag
+  caption?: string; // what these slips are, right under the chart
+  nav?: ReactNode; // beside the wordmark, first screen only
   initialUp?: boolean;
-  empty?: string; // why there are no slips
-  top?: ReactNode;
-  side?: ReactNode; // a column beside the chart on a wide screen
-  teaser?: ReactNode; // the short form of it, on the floor of a narrow screen
-  foot?: ReactNode;
-  onTest?: () => void;
+  onNext?: { label: string; go: () => void }; // the main button once the slips are face up
 }) {
   const scene = useRef<HTMLDivElement>(null);
   const scale = useRef<HTMLDivElement>(null);
@@ -74,15 +70,14 @@ export function Machine({
   const grip = useRef<HTMLButtonElement>(null);
   const num = useRef<HTMLSpanElement>(null);
   const countN = useRef<HTMLSpanElement>(null);
-  const countP = useRef<HTMLSpanElement>(null);
   const ticksEl = useRef<HTMLDivElement>(null);
   const peek = useRef<HTMLParagraphElement>(null);
   const els = useRef<(HTMLSpanElement | null)[]>([]);
 
   const [geo, setGeo] = useState<Geo | null>(null);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [released, setReleased] = useState<Outcome | null>(null); // set the moment the bar is let go, before the fall ends
+  const [released, setReleased] = useState<Drop | null>(null); // set the moment the bar is let go
   const [open, setOpen] = useState<number | null>(null);
+  const [away, setAway] = useState(""); // which side the paragraph opens on, so it never covers the slip that was tapped
   const [sound, setSound] = useState(false);
   const [keys, setKeys] = useState(false);
 
@@ -90,6 +85,7 @@ export function Machine({
   const phase = useRef<"idle" | "drag" | "result">("idle");
   const timers = useRef<number[]>([]);
   const raf = useRef(0);
+  const letGoAt = useRef(0);
   const run = useRef(0); // which let-go is live, so an older one that was still loading stops
   const audio = useRef<{ ctx: AudioContext; gain: GainNode; noise: AudioBuffer } | null>(null);
   const soundOn = useRef(false);
@@ -113,7 +109,7 @@ export function Machine({
       const gutter = wide ? 56 : 30;
       const laneW = (w - gutter - (wide ? 24 : 16)) / Math.max(1, lanes.length);
       const sh = wide ? 14 : 9;
-      const barH = wide ? 96 : 92;
+      const barH = wide ? 88 : 72;
       // The bar lies across the scale and pushes everything under the cutoff down by its own height,
       // so it never covers a slip or a tick. The band under 0.0 is where the fallen slips pile up.
       // The bar hangs a little under the line, so a slip sitting right on the cutoff is not hidden by it.
@@ -178,44 +174,17 @@ export function Machine({
     return best.out;
   }, [geo, slips, lanes, yOf]);
 
-  // One slip carries the words "one paragraph". Pick the slip with the most room beside it.
-  const tag = useMemo(() => {
-    if (!geo || spots.length !== slips.length || !slips.length) return null;
-    const tw = geo.wide ? 108 : 98, th = 16;
-    const at = (i: number) => spots[i].y + (slips[i].score >= start ? 0 : geo.gap);
-    let best: { i: number; side: "r" | "l"; room: number } | null = null;
-    slips.forEach((s, i) => {
-      if (Math.abs(s.score - start) < 0.08) return; // not against the bar
-      const sp = spots[i];
-      const cy = at(i) + geo.sh / 2;
-      for (const side of ["r", "l"] as const) {
-        const x0 = side === "r" ? sp.x + sp.w + 3 : sp.x - 3 - tw;
-        if (x0 < geo.gutter + 4 || x0 + tw > geo.w - 6 || cy - th / 2 < 2) continue;
-        let room = 40;
-        slips.forEach((_, j) => {
-          if (j === i) return;
-          const o = spots[j];
-          const dx = Math.max(o.x - (x0 + tw), x0 - (o.x + o.w), 0);
-          const dy = Math.max(at(j) - (cy + th / 2), cy - th / 2 - (at(j) + geo.sh), 0);
-          room = Math.min(room, Math.max(dx, dy));
-        });
-        if (room >= 3 && (!best || room > best.room)) best = { i, side, room };
-      }
-    });
-    return best as { i: number; side: "r" | "l" } | null;
-  }, [geo, spots, slips, start]);
-
   const tally = useCallback(
     (c: number) => {
-      let flagged = 0, fell = 0, through = 0, machines = 0, peopleN = 0, asked = 0, askedTotal = 0;
+      let flagged = 0, fell = 0, through = 0, machines = 0, asked = 0, askedTotal = 0;
       for (const s of slips) {
         const f = s.score >= c;
         if (f) flagged++;
-        if (s.kind === "p") { peopleN++; if (f) fell++; }
+        if (s.kind === "p") { if (f) fell++; }
         else if (s.kind === "m") { machines++; if (!f) through++; }
         else { askedTotal++; if (f) asked++; }
       }
-      return { flagged, fell, through, machines, people: peopleN, asked, askedTotal };
+      return { flagged, fell, through, machines, asked, askedTotal };
     },
     [slips],
   );
@@ -230,14 +199,13 @@ export function Machine({
       if (barBg.current) barBg.current.style.translate = t;
       if (barFront.current) barFront.current.style.translate = t;
       if (flood.current) flood.current.style.translate = t;
-      let n = 0, pn = 0;
+      let n = 0;
       slips.forEach((s, i) => {
         const el = els.current[i];
         const spot = spots[i];
         if (!el || !spot) return;
         const f = s.score >= c;
         if (f) n++;
-        if (f && s.kind === "p") pn++;
         const want = f ? "1" : "0";
         if (el.dataset.f !== want) el.dataset.f = want;
       });
@@ -250,9 +218,8 @@ export function Machine({
       });
       if (num.current) num.current.textContent = c.toFixed(2);
       if (countN.current) countN.current.textContent = String(n);
-      if (countP.current) countP.current.textContent = String(pn);
       grip.current?.setAttribute("aria-valuenow", c.toFixed(2));
-      grip.current?.setAttribute("aria-valuetext", `Cutoff ${c.toFixed(2)}. ${n} of ${slips.length} called machine. ${pn} of them written by people.`);
+      grip.current?.setAttribute("aria-valuetext", `Cutoff ${c.toFixed(2)}. ${n} of ${slips.length} called machine-written.`);
     },
     [geo, slips, spots, yOf],
   );
@@ -326,7 +293,6 @@ export function Machine({
       });
       if (fly) later(() => root.classList.remove("fly"), 520);
       phase.current = "idle";
-      setOutcome(null);
       setReleased(null);
       setOpen(null);
     },
@@ -337,6 +303,7 @@ export function Machine({
   const letGo = useCallback(async () => {
     if (!geo || !slips.length || phase.current === "result") return;
     phase.current = "result";
+    letGoAt.current = performance.now();
     const me = ++run.current;
     const c = cut.current;
     apply(c);
@@ -351,11 +318,9 @@ export function Machine({
       els.current[o.i]?.style.setProperty("--d", `${delay[o.i]}ms`);
     });
     root.classList.add("up");
-    const t = tally(c);
-    setReleased({ cut: c, ...t });
+    setReleased(tally(c));
     const fallers = slips.map((s, i) => ({ s, i })).filter((o) => o.s.kind === "p" && o.s.score >= c);
     const floorY = geo.h - 3;
-    const done = () => setOutcome({ cut: c, ...t });
 
     if (still || !fallers.length) {
       // Same end state without the fall: the slips are laid in rows on the floor.
@@ -367,7 +332,6 @@ export function Machine({
         if (el) el.style.translate = `${x}px ${floorY - (row + 1) * (geo.sh + 2)}px`;
         x += w + 3;
       }
-      later(done, still ? 0 : 500);
       return;
     }
 
@@ -411,7 +375,6 @@ export function Machine({
       if (calmFrames < 30 && now - t0 < 6000) raf.current = requestAnimationFrame(step);
     };
     raf.current = requestAnimationFrame(step);
-    later(done, Math.min(2200, (waiting[waiting.length - 1]?.at ?? 0) + 750));
   }, [geo, slips, spots, apply, tally, tick]);
 
   // Arrival: the bar slides in, the yellow drops to it like a blind, then the outlines and the count set.
@@ -443,7 +406,7 @@ export function Machine({
       return;
     }
     apply(start);
-    if (flood.current) flood.current.style.translate = `0 ${-geo.h}px`;
+    if (flood.current) flood.current.style.translate = "0 0"; // the head is yellow from the first paint, so nothing flashes
     root.classList.add("in");
     later(() => {
       root.classList.add("drop");
@@ -534,8 +497,11 @@ export function Machine({
   };
   const read = (e: React.MouseEvent) => {
     if (!slips.length) return;
-    if (e.detail === 0) { setOpen(open === null ? 0 : null); return; }
+    if (e.detail === 0) { setAway(""); setOpen(open === null ? 0 : null); return; }
     const i = nearest(e.clientX, e.clientY, 22);
+    if (peek.current) peek.current.hidden = true;
+    const box = scene.current!.getBoundingClientRect();
+    if (open === null) setAway(`${e.clientY - box.top > box.height / 2 ? " top" : ""}${e.clientX - box.left > box.width / 2 ? " left" : ""}`);
     setOpen(i < 0 || i === open ? null : i);
   };
   const hover = (e: React.MouseEvent) => {
@@ -551,58 +517,50 @@ export function Machine({
 
   const shown = open !== null ? slips[open] : null;
   const faceUp = released !== null;
-  const t0 = tally(start);
+  const line = released && dropLine(released, noPlace, variant === "embed");
   const ticks = Array.from({ length: 11 }, (_, i) => i / 10);
-  const paras = new Set(slips.map((s) => s.para)).size;
   const asked = slips.some((s) => s.kind === "q");
-  const parasOf = (k: Slip["kind"]) => new Set(slips.filter((s) => s.kind === k).map((s) => s.para)).size;
-  const who = [
-    parasOf("q") > 0 ? `${parasOf("q")} from the flagged essay` : "",
-    parasOf("p") > 0 ? `${parasOf("p")} ${variant === "first" ? "by people" : "you watched"}` : "",
-    parasOf("m") > 0 ? `${parasOf("m")} by a machine` : "",
-  ].filter(Boolean).join(", ");
-  const byPeople = variant === "first" ? "of them written by people" : "of them on writing you watched";
-  const footnotes = variant === "embed" ? refusalNotes(slips, lanes) : []; // the first screen keeps these behind its notes link
+  const footnotes = variant === "embed" ? refusalNotes(slips, lanes) : []; // the first screen keeps these in its About section
+  const again = () => { sendHome(true); apply(cut.current); };
+  // One button, one place: it lets go, and then it is the next step. The pause keeps a double tap from pressing both.
+  const press = () => {
+    if (!faceUp) { settle(); letGo(); }
+    else if (performance.now() - letGoAt.current > 700) (onNext?.go ?? again)();
+  };
 
   return (
-    <div className={`scene ${variant}${side ? " has-side" : ""}`} ref={scene}>
+    <div className={`scene ${variant}`} ref={scene}>
       <div className="head">
-        {top}
-        {slips.length > 0 && (
-          <p className="legend">
-            {faceUp ? (
+        {variant === "first" && (
+          <div className="top-row">
+            <p className="mark">Ask First</p>
+            <nav aria-label="Page">
+              <button type="button" className="sound" aria-pressed={sound} aria-label="Sound" title={sound ? "Sound is on" : "Sound is off"} onClick={toggleSound}>
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+                  {sound ? <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /> : <path d="m15.5 9.5 5 5m0-5-5 5" />}
+                </svg>
+              </button>
+              {nav}
+            </nav>
+          </div>
+        )}
+        <div className="say">
+          <div className="before">
+            {title}
+            <p className="hint">{keys ? "Arrow keys move the bar. Press Enter to let go." : hint}</p>
+          </div>
+          <div className="after" aria-live="polite">
+            {line && (
               <>
-                <i className="key m" /> Solid: a machine wrote it. <i className="key p" /> Outlined: a person did.{asked && <> <i className="key q" /> Dashed: the flagged essay.</>}
-              </>
-            ) : keys ? (
-              <b>Arrow keys move the bar. Press Enter to let go.</b>
-            ) : (
-              <>
-                <b>Drag the bar to catch the machine. Then let go.</b>
+                <p className="big">{line.big}</p>
+                <p className="hint">{line.small}</p>
               </>
             )}
-          </p>
-        )}
-        <ol className="lane-heads" style={geo ? { paddingLeft: geo.gutter, paddingRight: geo.w - geo.gutter - geo.laneW * lanes.length } : undefined}>
-          {lanes.map((l, i) => (
-            <li key={l.name}>
-              {l.href ? (
-                <a href={l.href} target="_blank" rel="noopener noreferrer">
-                  <b>{i + 1}</b>
-                  <span className="full">{l.name}</span>
-                  <span className="brief">{short(l.name)}</span>
-                  <span className="yr">{year(l.name)}</span>
-                </a>
-              ) : (
-                <span className="lane-name">
-                  <b>{i + 1}</b>
-                  <span className="full">{l.name}</span>
-                  <span className="brief">{short(l.name)}</span>
-                  <span className="yr">{year(l.name)}</span>
-                </span>
-              )}
-            </li>
-          ))}
+          </div>
+        </div>
+        <ol className="lane-heads">
+          {lanes.map((l) => <li key={l.name}>{short(l.name)}</li>)}
         </ol>
       </div>
 
@@ -612,16 +570,16 @@ export function Machine({
         <div className="lane-lines" aria-hidden="true">
           {geo && lanes.slice(1).map((l, i) => <i key={l.name} style={{ left: geo.gutter + (i + 1) * geo.laneW }} />)}
         </div>
-        <div className="ticks" ref={ticksEl} aria-hidden="true" style={geo ? { ["--half" as string]: `${(geo.y0 - geo.y1) / 20}px` } : undefined}>
+        <div className="ticks" ref={ticksEl} data-sample aria-hidden="true" style={geo ? { ["--half" as string]: `${(geo.y0 - geo.y1) / 20}px` } : undefined}>
           {geo &&
             ticks.map((v) => (
               <span key={v} style={{ ["--y" as string]: `${yOf(v)}px` }}>
-                {v.toFixed(1)}
+                {v === 0 || v === 1 ? v.toFixed(1) : ""}
               </span>
             ))}
         </div>
         <div className="bar-bg" ref={barBg} style={geo ? { height: geo.barH } : undefined} />
-        <div className="slips" aria-hidden="true">
+        <div className="slips" data-sample aria-hidden="true">
           {geo &&
             slips.map((s, i) => (
               <span
@@ -632,25 +590,25 @@ export function Machine({
                 style={{ width: spots[i]?.w, height: geo.sh, ["--x" as string]: `${spots[i]?.x}px`, ["--y" as string]: `${spots[i]?.y}px` }}
               >
                 <i />
-                {tag?.i === i && <em className={`tag ${tag.side}`}>one paragraph</em>}
               </span>
             ))}
         </div>
-        {slips.length > 0 && (
-          <button type="button" className="read-layer" onClick={read} onMouseMove={hover} onMouseLeave={() => peek.current && (peek.current.hidden = true)} aria-expanded={shown !== null}>
-            <span className="sr">Read a slip: the paragraph and the score each detector gave it. Next and Previous step through all {slips.length}.</span>
-          </button>
+        {faceUp && (
+          <button
+            type="button"
+            className="read-layer"
+            onClick={read}
+            onMouseMove={hover}
+            onMouseLeave={() => peek.current && (peek.current.hidden = true)}
+            aria-expanded={shown !== null}
+            aria-label={`Read a slip: the paragraph and the score each detector gave it. Next and Previous step through all ${slips.length}.`}
+          />
         )}
         <p className="peek" ref={peek} hidden />
-        {empty && <p className="empty">{empty}</p>}
         <div className="bar-front" ref={barFront} style={geo ? { height: geo.barH } : undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-          <p className="h1"><span>Above this line, people get called machines.</span></p>
-          {released && (
-            <p className="payoff" aria-live="polite">
-              <b>{released.fell}</b>
-              <span>{released.fell === 1 ? "time" : "times"}, {people} was called machine.</span>
-            </p>
-          )}
+          <p className="count">
+            <strong><span ref={countN}>{tally(start).flagged}</span> of {slips.length}</strong> <em>called machine-written</em>
+          </p>
           <button
             type="button"
             className="grip"
@@ -662,76 +620,39 @@ export function Machine({
             aria-valuemax={1}
             aria-valuenow={start}
             onKeyDown={key}
-            disabled={!slips.length}
           >
             <i aria-hidden="true" />
             <span ref={num}>{start.toFixed(2)}</span>
             <small>Drag ↕</small>
           </button>
-          {slips.length > 0 && (
-            <p className="count">
-              <strong>
-                <span ref={countN}>{t0.flagged}</span> of {slips.length}
-              </strong>{" "}
-              <em>slips called machine.</em>
-              {t0.people > 0 && (
-                <span className="ofp">
-                  <b ref={countP}>{t0.fell}</b> <em>{byPeople}.</em>
-                </span>
-              )}
-            </p>
-          )}
         </div>
       </div>
 
       <div className="floor">
-        <div className="floor-main">
-          <div className="rest" aria-hidden={faceUp} inert={faceUp}>
-            {slips.length > 0 && <p className="tip">Tap a slip to read it.</p>}
-            {teaser}
-          </div>
-          <div className="result" aria-live="polite">
-            {outcome && (
-              <>
-                <p className="said">
-                  At {outcome.cut.toFixed(2)}, {plural(outcome.fell, "mark", "marks")} on {people} fell.{" "}
-                  {outcome.machines > 0 ? `${plural(outcome.through, "machine mark", "machine marks")} got through.` : "Machine control: not connected."}
-                </p>
-                {outcome.askedTotal > 0 && (
-                  <p className="also">
-                    {outcome.asked} of {outcome.askedTotal} marks on the flagged essay sit above this line. They stay where they are: nobody knows who wrote them.
-                  </p>
-                )}
-                {noPlace === true && <p className="also">No place on this scale gets both to zero.</p>}
-                {noPlace === false && <p className="also">On this run a line between the two groups gets both to zero.</p>}
-                <p className="acts">
-                  {onTest && (
-                    <button type="button" className="go" onClick={onTest}>
-                      Test it on your student
-                    </button>
-                  )}
-                  <button type="button" className="go quiet" onClick={() => { sendHome(true); apply(cut.current); }}>
-                    Try another line
-                  </button>
-                </p>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-      <div className="foot">
-        <button type="button" className="sound" aria-pressed={sound} onClick={toggleSound}>
-          Sound: {sound ? "on" : "off"}
-        </button>
-        {foot}
+        <p className="caption">
+          {caption && <span>{caption}</span>}
+          {faceUp && (
+            <span className="legend">
+              <span><i className="key m" /> Machine</span> <span><i className="key p" /> Person</span>
+              {asked && <> <span><i className="key q" /> Flagged essay</span></>} <span className="tap">Tap to read</span>
+            </span>
+          )}
+        </p>
+        <p className="acts">
+          <button type="button" className="go main" onClick={press}>
+            {!faceUp ? action : onNext ? onNext.label : "Try again"}
+          </button>
+          {faceUp && onNext && (
+            <button type="button" className="go quiet" onClick={again}>Try again</button>
+          )}
+        </p>
         {footnotes.map((f) => (
           <p className="footnote" key={f}>{f}</p>
         ))}
       </div>
-      {side && <aside className="side">{side}</aside>}
 
       {shown && (
-        <div className="reader" role="region" aria-label="One slip">
+        <div className={`reader${away}`} role="region" aria-label="One slip">
           <p className="para-nav">
             <button type="button" className="link" disabled={open === 0} onClick={() => setOpen(open! - 1)}>
               Previous
@@ -743,9 +664,7 @@ export function Machine({
               Close
             </button>
           </p>
-          <p className="para-head">
-            <b>{faceUp ? shown.label : "Face down. Let go of the bar to see who wrote it."}</b>
-          </p>
+          <p className="para-head"><b>{shown.label}</b></p>
           <ul className="scores">
             {shown.scores.map((v, d) => (
               <li key={d}>

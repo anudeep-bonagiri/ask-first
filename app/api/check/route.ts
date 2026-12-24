@@ -26,7 +26,9 @@ async function claude(key: string, prompt: string, maxTokens: number): Promise<s
   return String(data?.content?.find((b: any) => b?.type === "text")?.text ?? "");
 }
 
-const why = (e: unknown) => (e instanceof Error ? e.message : "It failed.");
+// Our own messages are written for a teacher. A raw network error is not, so it is left out.
+const why = (e: unknown) => (e instanceof Error && /^The (detector|Claude)/.test(e.message) ? e.message : "");
+const OFF = "Claude is switched off on this server";
 
 export async function POST(req: Request) {
   let body: any;
@@ -50,7 +52,7 @@ export async function POST(req: Request) {
 
   // 1. Machine-written control essay on the same prompt.
   let control: Part<string>;
-  if (!key) control = { connected: false, why: "Not connected: no Claude API key is set on this server." };
+  if (!key) control = { connected: false, why: `${OFF}, so there is no machine essay to compare with.` };
   else if (!prompt) control = { connected: false, why: "No control essay: the assignment prompt was left empty." };
   else {
     try {
@@ -61,7 +63,7 @@ export async function POST(req: Request) {
       );
       control = text.trim() ? { connected: true, value: text.trim() } : { connected: false, why: "Claude returned an empty essay." };
     } catch (e) {
-      control = { connected: false, why: why(e) };
+      control = { connected: false, why: `Claude did not answer, so there is no machine essay to compare with. ${why(e)}`.trim() };
     }
   }
 
@@ -73,7 +75,7 @@ export async function POST(req: Request) {
   };
   const all = [...parts.essay.kept, ...parts.watched.kept, ...parts.control.kept];
   let detectors: Part<{ threshold: number; seconds: number; list: any[]; rows: DetectorRow[]; askFirst: DetectorRow | null }>;
-  if (!host) detectors = { connected: false, why: "Not connected: no detector host is set on this server (DETECTOR_URL)." };
+  if (!host) detectors = { connected: false, why: "The detectors are switched off on this server, so there are no scores." };
   else if (!all.length) detectors = { connected: false, why: `No paragraph of ${MIN_WORDS} words or more to score.` };
   else {
     try {
@@ -100,13 +102,13 @@ export async function POST(req: Request) {
         : null;
       detectors = { connected: true, value: { threshold: d.threshold, seconds: d.seconds, list, rows, askFirst } };
     } catch (e) {
-      detectors = { connected: false, why: `Not connected: the detector host did not answer. ${why(e)}` };
+      detectors = { connected: false, why: `The detectors did not answer, so there are no scores. Wait a minute and try again. ${why(e)}`.trim() };
     }
   }
 
   // 3. Questions only the author could answer. Each quote is checked in code.
   let questions: Part<{ kept: any[]; dropped: any[] }>;
-  if (!key) questions = { connected: false, why: "Not connected: no Claude API key is set on this server." };
+  if (!key) questions = { connected: false, why: `${OFF}, so it wrote no questions.` };
   else {
     try {
       const reply = await claude(
@@ -119,7 +121,7 @@ export async function POST(req: Request) {
         ? { connected: true, value: checkQuestions(essay, proposed, 5) }
         : { connected: false, why: "Claude's reply was not a list of questions. Run it again." };
     } catch (e) {
-      questions = { connected: false, why: why(e) };
+      questions = { connected: false, why: `Claude did not answer, so it wrote no questions. Try again. ${why(e)}`.trim() };
     }
   }
 

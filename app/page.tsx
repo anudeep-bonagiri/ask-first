@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import sample from "@/lib/sample.json";
 import bench from "@/spike/out/bench.json";
@@ -23,10 +24,14 @@ type Result = {
 };
 type Status = { claudeKey: boolean; detectorHost: string };
 
-const count = (c: Count | null) => (c ? `${c.flagged} of ${c.total}` : "not connected");
+const count = (c: Count) => `${c.flagged} of ${c.total}`;
 // Our rule first, then the detectors on their own, best first. Worked out by spike/claims.py.
 const [us] = bench.detectors;
+const n = (x: number) => x.toLocaleString("en-US");
 const ours = bench.detectors.filter((d) => AGREE.includes(d.id));
+const PASTE = "Paste your own essay";
+// "Desklib AI text detector (2025)" is "Desklib" in the first column of a table.
+const plainName = (name: string) => name.replace(/ \(\d{4}\)$/, "").replace(/ (AI text |ChatGPT )?detector$/i, "");
 const LANES = sample.detectors.length; // the chart has room for four; the tables show all of them
 const GEDE = "https://github.com/lukasgehring/Assessing-LLM-Text-Detection-in-Educational-Contexts";
 const LIANG = "https://hai.stanford.edu/news/ai-detectors-biased-against-non-native-english-writers";
@@ -66,7 +71,7 @@ function toSlips(groups: { key: string; kind: Slip["kind"]; paragraphs: string[]
 const sampleSlips = toSlips(
   SAMPLE_KEYS.map((key) => ({ key, kind: SAMPLE[key].kind, paragraphs: sample.paragraphs[key], label: SAMPLE[key].label, scores: sample.detectors.map((d) => d[key].scores) })),
 );
-const sampleLanes: Lane[] = sample.detectors.map((d) => ({ name: d.name, href: repo(d) }));
+const sampleLanes: Lane[] = sample.detectors.map((d) => ({ name: d.name }));
 const sampleCannot = (human: "learners" | "college") =>
   cannotTell(sample.detectors.map((d) => ({ name: d.name, watched: d[human], control: d.machine })));
 
@@ -74,17 +79,25 @@ const sampleCannot = (human: "learners" | "college") =>
 // only if its quote is in that essay word for word, checked again here.
 const flat = (t: string) => t.replace(/\s+/g, " ").trim();
 const sampleQs = questions.kept.filter((q) => sample.paragraphs[questions.essay as SampleKey].some((p) => flat(p).includes(flat(q.quote))));
-const shortestQ = [...sampleQs].sort((a, b) => a.quote.length + a.question.length - (b.quote.length + b.question.length))[0];
 const sampleNotes = refusalNotes(sampleSlips, sampleLanes);
 
+function Asked({ q }: { q: { quote: string; question: string } }) {
+  return (
+    <div className="asked">
+      <blockquote><mark>“{q.quote}”</mark></blockquote>
+      <p>{q.question}</p>
+    </div>
+  );
+}
+
 function SampleFinding() {
-  const n = sample.detectors.length;
+  const all = sample.detectors.length;
   const told = (human: "learners" | "college") => {
     const c = sampleCannot(human);
     const who = SAMPLE[human].plain;
-    if (c.length === 0) return `All ${n} detectors could tell ${who} from the machine essay.`;
-    if (c.length === n) return `None of the ${n} detectors could tell ${who} from the machine essay.`;
-    return `${c.length} of ${n} could not tell ${who} from the machine essay: ${c.map((r) => r.name).join(", ")}.`;
+    if (c.length === 0) return `All ${all} detectors could tell ${who} from the machine essay.`;
+    if (c.length === all) return `None of the ${all} detectors could tell ${who} from the machine essay.`;
+    return `${c.length} of ${all} could not tell ${who} from the machine essay: ${c.map((r) => r.name).join(", ")}.`;
   };
   return (
     <p className="detail">
@@ -104,7 +117,7 @@ export default function Page() {
   const [status, setStatus] = useState<Status | null>(null);
   const [faceUp, setFaceUp] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
-  const notesRef = useRef<HTMLDetailsElement>(null);
+  const aboutRef = useRef<HTMLDetailsElement>(null);
   const firstBox = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -143,7 +156,14 @@ export default function Page() {
     firstBox.current?.focus({ preventScroll: true });
   }
 
-  const scoringOff = status !== null && status.detectorHost !== "awake";
+  // Said only once someone starts to paste, so they know before they go and find the second text.
+  const asleep = status?.detectorHost === "not answering";
+  const scoringOff = status?.detectorHost === "not set";
+  const offNote = !status || !essay.trim() || result ? "" : [
+    asleep ? "The detectors are not answering yet. They may be asleep, and then the first check can take a few minutes." : "",
+    scoringOff ? "The detectors are switched off right now, so you will get no counts." : "",
+    !status.claudeKey ? "Claude is switched off right now, so you will get only the fixed first question." : "",
+  ].filter(Boolean).join(" ");
   const det = result?.detectors.connected ? result.detectors.value : null;
   const qs = result?.questions.connected ? result.questions.value : null;
   const chart = det ? det.list.slice(0, LANES) : [];
@@ -157,165 +177,44 @@ export default function Page() {
             : []),
         ])
       : [];
-  const tools = (
-    <button type="button" className={scoringOff ? "go quiet" : "go"} onClick={toPaste}>
-      Paste your own
-    </button>
-  );
-  const statusLines = status && (status.detectorHost === "awake" && status.claudeKey ? (
-    <ul className="status">
-      <li className="ok">Paste your own and it is scored live by the detectors. Claude writes a machine essay on the same prompt to compare with, and the five questions.</li>
-    </ul>
-  ) : (
-    <ul className="status">
-      <li className={status.detectorHost === "awake" ? "ok" : "off"}>
-        {status.detectorHost === "awake"
-          ? "Detectors: connected"
-          : status.detectorHost === "not set"
-            ? "Live scoring is off: no detector host is connected. These slips are a recorded run."
-            : "Live scoring is off: the detector host is not answering, it may be asleep. These slips are a recorded run."}
-      </li>
-      <li className={status.claudeKey ? "ok" : "off"}>Claude (control essay and questions): {status.claudeKey ? "connected" : "not connected"}</li>
-    </ul>
-  ));
-
   return (
     <main>
       <Machine
-          key={faceUp ? "up" : "down"}
-          variant="first"
-          slips={sampleSlips}
-          lanes={sampleLanes}
-          start={sample.threshold}
-          people="real people's writing"
-          initialUp={faceUp}
-          onTest={toPaste}
-          top={
-            <>
-              <div className="top-row">
-                <p className="mark">Ask First</p>
-                {tools}
-              </div>
-              <h1 className="pitch">For teachers: test the detector before you accuse.</h1>
-            </>
-          }
-          side={
-            sampleQs.length > 0 && (
-              <>
-                <h2>Then ask {sampleQs.length} questions only the author could answer.</h2>
-                <p className="side-note">Each is tied to a sentence from the essay. Sample: Claude wrote these for the college essay on this chart.</p>
-                <ol>
-                  {sampleQs.map((q) => (
-                    <li key={q.quote}>
-                      <q>{q.quote}</q>
-                      <p>{q.question}</p>
-                    </li>
-                  ))}
-                </ol>
-                <p className="side-note"><a href="#five">Read the full sentences</a></p>
-              </>
-            )
-          }
-          teaser={
-            shortestQ && (
-              <div className="teaser">
-                <p><b>Then ask {sampleQs.length} questions only the author could answer.</b> <a href="#five">See them</a></p>
-              </div>
-            )
-          }
-          foot={
-            <>
-              <p className="caption">
-                Recorded sample.{" "}
-                <a href="#notes" onClick={() => notesRef.current && (notesRef.current.open = true)}>About this chart</a>
-              </p>
-            </>
-          }
-        />
+        key={faceUp ? "up" : "down"}
+        variant="first"
+        slips={sampleSlips}
+        lanes={sampleLanes}
+        start={sample.threshold}
+        initialUp={faceUp}
+        title={<h1>For teachers: test the detector before you accuse.</h1>}
+        hint="Each slip is a real paragraph. Drag the bar, then let go."
+        action="See who wrote them"
+        caption="Recorded sample"
+        onNext={{ label: PASTE, go: toPaste }}
+        nav={<a href="#about" onClick={() => aboutRef.current && (aboutRef.current.open = true)}>About</a>}
+      />
 
       <div className="below">
-      {sampleQs.length > 0 && (
-        <section className="screen five" id="five">
-          <h2>Sample: {sampleQs.length} questions for the college essay on the chart</h2>
-          <ol>
-            {sampleQs.map((q) => (
-              <li key={q.quote}>
-                <blockquote><mark>“{q.quote}”</mark></blockquote>
-                <p>{q.question}</p>
-              </li>
-            ))}
-          </ol>
-          <p className="detail">
-            Claude ({questions.model}) wrote these on {questions.recorded} from the same instructions this page uses for your essay. The code kept a question only if its quoted sentence is in the essay word for word.
-            {questions.dropped > 0 && ` ${questions.dropped} more passed the check and were left out, because only ${sampleQs.length} fit on the page.`} On your own essay you print them with room for the answers.
-          </p>
-        </section>
-      )}
-
-      <details className="screen sample-more" id="notes" ref={notesRef}>
-        <summary>About this chart</summary>
-        <p className="detail">
-          This chart is <a href="/proof">a recorded run</a>, not live. Sample, not a real student: public texts from <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>, with the real scores four open detectors gave them.
-          {sampleNotes.map((f) => ` ${f}`).join("")} They are open, so anyone can run them again and check. Paid school tools are closed. The tables further down add two more open detectors.
-        </p>
-        {statusLines}
-        <p className="detail">
-          Each slip is one paragraph, set at the machine score one detector gave it, from 0.0 at the floor to 1.0 at the top. Its width is its word count. A detector calls a paragraph machine-written when the score is at or above the line. The recorded run used {sample.threshold}. Tap any slip to read the real paragraph with its four scores.
-        </p>
-        <SampleFinding />
-        <table>
-          <thead>
-            <tr>
-              <th>Paragraphs flagged as machine-written at {sample.threshold}</th>
-              <th>English learners, 8 real TOEFL essays</th>
-              <th>College student, 1 real essay in 6 pieces</th>
-              <th>Machine, 1 GPT-3.5 essay</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sample.detectors.map((d) => (
-              <tr key={d.id}>
-                <th>
-                  {d.name}
-                  <small>{d.id}. License: {d.license}. {d.warning}</small>
-                </th>
-                {SAMPLE_KEYS.map((k) => (
-                  <td key={k}>
-                    <strong>{count(d[k])}</strong>
-                    <Dots scores={d[k].scores} threshold={sample.threshold} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-
       <form onSubmit={run} className="screen" ref={formRef} id="paste">
-        <h2>Paste your own</h2>
-        {scoringOff && (
-          <p className="off-box">
-            Live scoring is off on this server, so your texts will get no squares and no counts.{" "}
-            {status?.claudeKey ? "You still get the questions and the page to print." : "Claude is not connected either, so only the fixed first question is printed."}
-          </p>
-        )}
+        <h2>{PASTE}</h2>
         <label>
           <b>1. The flagged essay</b>
           <span>Remove the student's name first. Nothing you paste is saved.</span>
-          <textarea ref={firstBox} value={essay} onChange={(e) => setEssay(e.target.value)} rows={7} required />
+          <textarea ref={firstBox} value={essay} onChange={(e) => setEssay(e.target.value)} rows={5} required />
         </label>
         <label>
           <b>2. Writing you watched this student do</b>
           <span>In-class work you saw them write, at least 3 paragraphs. Or paste your own writing to test the detectors on you.</span>
-          <textarea value={watched} onChange={(e) => setWatched(e.target.value)} rows={7} required />
+          <textarea value={watched} onChange={(e) => setWatched(e.target.value)} rows={5} required />
         </label>
         <label>
           <b>3. The assignment prompt</b>
           <span>Claude writes a machine essay on the same prompt, as a control.</span>
           <input value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={1000} />
         </label>
+        {offNote && <p className="off-box" role="status">{offNote}</p>}
         <button className="go" disabled={busy}>{busy ? `Working, ${seconds}s` : "Test the detectors"}</button>
-        {busy && <p className="detail" role="status">Detectors can take a few minutes to wake.</p>}
+        {busy && <p className="detail" role="status">This can take a few minutes if the detectors were asleep.</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </form>
 
@@ -329,16 +228,17 @@ export default function Page() {
                 <p className="detail">{result.verdict?.detail}</p>
               </>
             ) : (
-              <p className="off-box">{result.detectors.connected ? "" : result.detectors.why} No scores are shown, because none were measured.</p>
+              <p className="off-box">{result.detectors.connected ? "" : result.detectors.why}</p>
             )}
-            {result.paragraphs && (
+            {liveSlips.length > 0 && det && (
               <Machine
                 variant="embed"
                 slips={liveSlips}
-                lanes={det ? chart.map((d) => ({ name: d.name })) : sampleLanes.map((l) => ({ name: l.name }))}
-                start={det?.threshold ?? 0.5}
-                people="writing you watched"
-                empty={det ? undefined : "Not connected. No slips, because no scores were measured."}
+                lanes={chart.map((d) => ({ name: d.name }))}
+                start={det.threshold}
+                title={<h3>Move the bar on these texts</h3>}
+                hint="Each slip is one of the paragraphs. Drag the bar, then let go."
+                action="Turn the slips over"
               />
             )}
             {det && (
@@ -358,7 +258,7 @@ export default function Page() {
                         <th>Ask First<small>Flagged only when GPTHero, Desklib and TMR all agree.</small></th>
                         <td><strong>{count(det.askFirst.essay)}</strong></td>
                         <td><strong>{count(det.askFirst.watched)}</strong></td>
-                        <td>{det.askFirst.control ? <strong>{count(det.askFirst.control)}</strong> : <em>not connected</em>}</td>
+                        <td>{det.askFirst.control ? <strong>{count(det.askFirst.control)}</strong> : <em>no essay</em>}</td>
                       </tr>
                     )}
                     {det.rows.map((r, i) => (
@@ -369,7 +269,7 @@ export default function Page() {
                         </th>
                         <td><strong>{count(r.essay)}</strong><Dots scores={det.list[i].essay} threshold={det.threshold} /></td>
                         <td><strong>{count(r.watched)}</strong><Dots scores={det.list[i].watched} threshold={det.threshold} /></td>
-                        <td>{r.control ? <><strong>{count(r.control)}</strong><Dots scores={det.list[i].control} threshold={det.threshold} /></> : <em>not connected</em>}</td>
+                        <td>{r.control ? <><strong>{count(r.control)}</strong><Dots scores={det.list[i].control} threshold={det.threshold} /></> : <em>no essay</em>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -444,60 +344,124 @@ export default function Page() {
         </>
       )}
 
-      <section className="screen bench" id="bench">
-        <h2>Ask First got {us.second.right.toLocaleString("en-US")} of {us.second.total.toLocaleString("en-US")} new essays right</h2>
-        <p>
-          The same detectors on their own wrongly flagged {Math.min(...ours.map((d) => d.second.human.flagged))} to {Math.max(...ours.map((d) => d.second.human.flagged))} of the {us.second.human.total} real
-          student essays. Ask First flagged {us.second.human.flagged}, because it flags an essay only when three of them agree. It still caught {us.second.machine.flagged} of {us.second.machine.total} written by GPT-4o mini and Llama 3.3.
-        </p>
-        <table>
-          <thead>
-            <tr><th>Essays it had never seen</th><th>Machine essays caught</th><th>Real essays wrongly flagged</th></tr>
-          </thead>
-          <tbody>
-            {bench.detectors.map((d) => (
-              <tr key={d.id} className={d === us ? "us" : undefined}><th scope="row">{d.name}</th><td>{count(d.second.machine)}</td><td>{count(d.second.human)}</td></tr>
+      {sampleQs.length > 0 && (
+        <section className="screen five" id="five">
+          <h2>Then ask {sampleQs.length} questions only the author could answer</h2>
+          <Asked q={sampleQs[0]} />
+          <p className="detail">Sample. Claude wrote it for the college essay on the chart.</p>
+          <details>
+            <summary>See the other {sampleQs.length - 1}</summary>
+            {sampleQs.slice(1).map((q) => <Asked key={q.quote} q={q} />)}
+            <p className="detail">
+              Claude ({questions.model}) wrote these on {questions.recorded} from the same instructions this page uses for your essay. The code kept a question only if its quoted sentence is in the essay word for word.
+              {questions.dropped > 0 && ` ${questions.dropped} more passed the check and were left out, because only ${sampleQs.length} fit on the page.`} On your own essay you print them with room for the answers.
+            </p>
+          </details>
+        </section>
+      )}
+
+      <div className="rest">
+        <section className="screen bench" id="bench">
+          <h2>Ask First got {n(us.second.right)} of {n(us.second.total)} new essays right</h2>
+          <p>
+            It flags an essay only when three detectors agree, so it wrongly flagged {us.second.human.flagged} of {us.second.human.total} real student essays. On its own, each of those three wrongly flagged between{" "}
+            {Math.min(...ours.map((d) => d.second.human.flagged))} and {Math.max(...ours.map((d) => d.second.human.flagged))}.
+          </p>
+          <table>
+            <thead>
+              <tr><th>Essays it had never seen</th><th>Machine essays caught, of {us.second.machine.total}</th><th>Real essays wrongly flagged, of {us.second.human.total}</th></tr>
+            </thead>
+            <tbody>
+              {bench.detectors.map((d) => (
+                <tr key={d.id} className={d === us ? "us" : undefined}><th scope="row">{plainName(d.name)}</th><td>{d.second.machine.flagged}</td><td>{d.second.human.flagged}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="screen bench">
+          <h2>On the harder set it still gets {us.human.flagged} of {us.human.total} real essays wrong</h2>
+          <p>That is why you ask first. I chose the rule on these {us.total} older essays, then ran it once on the {n(us.second.total)} above. I did not test paid detectors.</p>
+          <table>
+            <thead>
+              <tr><th>Essays I chose the rule on</th><th>Machine essays caught, of {us.machine.total}</th><th>Real essays wrongly flagged, of {us.human.total}</th><th>English learners among those, of {us.learners.total}</th></tr>
+            </thead>
+            <tbody>
+              {bench.detectors.map((d) => (
+                <tr key={d.id} className={d === us ? "us" : undefined}><th scope="row">{plainName(d.name)}</th><td>{d.machine.flagged}</td><td>{d.human.flagged}</td><td>{d.learners.flagged}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <details className="screen about" id="about" ref={aboutRef}>
+          <summary>About the chart, the six detectors and the tests</summary>
+          <h3>The chart</h3>
+          <p>
+            It is <Link href="/proof" prefetch={false}>a recorded run</Link>. Sample, not a real student: public texts from <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a> (MIT license), with the real scores four open detectors gave them.
+            {sampleNotes.map((f) => ` ${f}`).join("")} They are open, so anyone can run them again and check. Paid school tools are closed. The tables add two more open detectors.
+          </p>
+          <p>
+            Each slip is one paragraph, set at the machine score one detector gave it, from 0.0 at the floor to 1.0 at the top, so the same {new Set(sampleSlips.map((x) => x.para)).size} paragraphs appear under every detector. Its width is its word count. A detector calls a paragraph machine-written when the score is at or above the line. The recorded run used {sample.threshold}.
+          </p>
+          <SampleFinding />
+          <table>
+            <thead>
+              <tr>
+                <th>Paragraphs flagged as machine-written at {sample.threshold}</th>
+                <th>English learners, 8 real TOEFL essays</th>
+                <th>College student, 1 real essay in 6 pieces</th>
+                <th>Machine, 1 GPT-3.5 essay</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sample.detectors.map((d) => (
+                <tr key={d.id}>
+                  <th>{d.name}</th>
+                  {SAMPLE_KEYS.map((k) => (
+                    <td key={k}>
+                      <strong>{count(d[k])}</strong>
+                      <Dots scores={d[k].scores} threshold={sample.threshold} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <h3>The six detectors</h3>
+          <ul>
+            {[...sample.detectors, ...sample.more].map((d) => (
+              <li key={d.id}>
+                <b>{d.name}</b>{" "}
+                <a href={repo(d)} target="_blank" rel="noopener noreferrer">{d.id}</a>. License: {d.license}. {d.warning}
+              </li>
             ))}
-          </tbody>
-        </table>
-        <h3>On the harder set it still gets {us.human.flagged} of {us.human.total} real essays wrong</h3>
-        <p>That is why you ask first. This is the older set I chose the rule on, with essays by English learners and GPT-3.5.</p>
-        <table>
-          <thead>
-            <tr><th>Essays I chose the rule on</th><th>Machine essays caught</th><th>Real essays wrongly flagged</th><th>English learners wrongly flagged</th></tr>
-          </thead>
-          <tbody>
-            {bench.detectors.map((d) => (
-              <tr key={d.id} className={d === us ? "us" : undefined}><th scope="row">{d.name}</th><td>{count(d.machine)}</td><td>{count(d.human)}</td><td>{count(d.learners)}</td></tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="detail">
-          I compared {bench.split.rules} rules from {bench.split.tried} open detectors on the older set ({us.total} essays, <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>), picked one, then ran it once on the new set
-          ({us.second.total.toLocaleString("en-US")} essays, <a href={GEDE} target="_blank" rel="noopener noreferrer">GEDE</a>). Choosing on random halves of the older set, the same rule won {bench.split.same_rule} of {bench.split.runs} times.
-          These are whole essays at a cutoff of {bench.threshold}. Single paragraphs are harder. English learners are part of the real essays, and the {bench.essays - us.total} real essays that GPT-4 polished are left out.
-          The essays are public, so a detector may have seen some of them in training. I did not test paid detectors.
-        </p>
-      </section>
-      <details className="screen about">
-        <summary>The six detectors, the rules and the limits</summary>
-        <ul>
-          {[...sample.detectors, ...sample.more].map((d) => (
-            <li key={d.id}>
-              <b>{d.name}</b>{" "}
-              <a href={d.name.startsWith("GPTHero") ? `https://github.com/${d.id}` : `https://huggingface.co/${d.id}`} target="_blank" rel="noopener noreferrer">{d.id}</a>. License: {d.license}. {d.warning}
-            </li>
-          ))}
-        </ul>
-        <p>GPTHero refuses paragraphs under 250 characters. Those are shown as too short, never as cleared.</p>
-        <p>A paragraph is flagged at a machine score of {sample.threshold} or more. Paragraphs under 30 words are left out, because detectors are least reliable on short text.</p>
-        <p>A detector counts as able to tell when it flags the machine essay at a rate at least {CLOSE_GAP * 100} points above the watched writing. That rule is this page's own choice. It is not from a paper.</p>
-        <p>
-          A Stanford study found detectors flagged more than half of essays by non-native English writers:{" "}
-          <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>. The sample texts on this page come from that study's public data (MIT license).
-        </p>
-      </details>
-      <footer className="screen">Ask First stores nothing and has no accounts. It never says guilty or not guilty.</footer>
+          </ul>
+          <p>GPTHero refuses paragraphs under 250 characters. Those are shown as too short, never as cleared.</p>
+
+          <h3>The rules</h3>
+          <p>Ask First flags a paragraph only when GPTHero, Desklib and TMR all flag it.</p>
+          <p>A paragraph is flagged at a machine score of {sample.threshold} or more. Paragraphs under 30 words are left out, because detectors are least reliable on short text.</p>
+          <p>A detector counts as able to tell when it flags the machine essay at a rate at least {CLOSE_GAP * 100} points above the watched writing. That rule is this page's own choice. It is not from a paper.</p>
+          <p>
+            A Stanford study found detectors flagged more than half of essays by non-native English writers:{" "}
+            <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>.
+          </p>
+
+          <h3>The two essay tests</h3>
+          <p>
+            I compared {bench.split.rules} rules from {bench.split.tried} open detectors on the older set ({us.total} essays, <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>, by English learners, other students and GPT-3.5), picked one, then ran it once on the new set
+            ({n(us.second.total)} essays, <a href={GEDE} target="_blank" rel="noopener noreferrer">GEDE</a>, with machine essays by GPT-4o mini and Llama 3.3). Choosing on random halves of the older set, the same rule won {bench.split.same_rule} of {bench.split.runs} times.
+          </p>
+          <p>
+            These are whole essays at a cutoff of {bench.threshold}. Single paragraphs are harder. English learners are part of the real essays, and the {bench.essays - us.total} real essays that GPT-4 polished are left out.
+            The essays are public, so a detector may have seen some of them in training. I did not test paid detectors.
+          </p>
+        </details>
+        <footer className="screen">Ask First stores nothing and has no accounts. It never says guilty or not guilty.</footer>
+        <div className="stay"><button type="button" className="go" onClick={toPaste}>{PASTE}</button></div>
+      </div>
       </div>
     </main>
   );
