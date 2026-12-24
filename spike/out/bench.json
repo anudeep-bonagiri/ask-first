@@ -4,212 +4,180 @@
  "essays": 749,
  "detectors": [
   {
-   "id": "openai-community/roberta-base-openai-detector",
-   "name": "OpenAI GPT-2 detector (2019)",
-   "human": {
-    "flagged": 57,
-    "total": 306
-   },
+   "id": "ask-first",
+   "name": "Ask First",
    "machine": {
-    "flagged": 89,
-    "total": 352
+    "flagged": 349,
+    "total": 352,
+    "interval": [
+     98,
+     100
+    ]
+   },
+   "human": {
+    "flagged": 60,
+    "total": 306,
+    "interval": [
+     16,
+     24
+    ]
    },
    "learners": {
-    "flagged": 53,
-    "total": 91
+    "flagged": 16,
+    "total": 91,
+    "interval": [
+     11,
+     27
+    ]
    },
-   "auc": 0.571,
-   "refused": 0,
-   "sets": {
-    "CS224N_gpt3PromptEng_145": {
-     "flagged": 14,
-     "total": 145
-    },
-    "CS224N_gpt3_145": {
-     "flagged": 60,
-     "total": 145
-    },
-    "CS224N_real_145": {
-     "flagged": 3,
-     "total": 145
-    },
-    "CollegeEssay_gpt3PromptEng_31": {
-     "flagged": 0,
-     "total": 31
-    },
-    "CollegeEssay_gpt3_31": {
-     "flagged": 15,
-     "total": 31
-    },
-    "CollegeEssay_real_70": {
-     "flagged": 1,
-     "total": 70
-    },
-    "TOEFL_gpt4polished_91": {
-     "flagged": 4,
-     "total": 91
-    },
-    "TOEFL_real_91": {
-     "flagged": 53,
-     "total": 91
-    }
-   }
+   "right": 595,
+   "total": 658
   },
   {
-   "id": "Hello-SimpleAI/chatgpt-detector-roberta",
-   "name": "HC3 ChatGPT detector (2023)",
-   "human": {
-    "flagged": 49,
-    "total": 306
-   },
+   "id": "blueturboguy07/gpthero",
+   "name": "GPTHero (2026)",
    "machine": {
-    "flagged": 131,
-    "total": 352
+    "flagged": 349,
+    "total": 352,
+    "interval": [
+     98,
+     100
+    ]
+   },
+   "human": {
+    "flagged": 74,
+    "total": 306,
+    "interval": [
+     20,
+     29
+    ]
    },
    "learners": {
-    "flagged": 39,
-    "total": 91
+    "flagged": 20,
+    "total": 91,
+    "interval": [
+     15,
+     32
+    ]
    },
-   "auc": 0.692,
-   "refused": 0,
-   "sets": {
-    "CS224N_gpt3PromptEng_145": {
-     "flagged": 12,
-     "total": 145
-    },
-    "CS224N_gpt3_145": {
-     "flagged": 90,
-     "total": 145
-    },
-    "CS224N_real_145": {
-     "flagged": 10,
-     "total": 145
-    },
-    "CollegeEssay_gpt3PromptEng_31": {
-     "flagged": 2,
-     "total": 31
-    },
-    "CollegeEssay_gpt3_31": {
-     "flagged": 27,
-     "total": 31
-    },
-    "CollegeEssay_real_70": {
-     "flagged": 0,
-     "total": 70
-    },
-    "TOEFL_gpt4polished_91": {
-     "flagged": 16,
-     "total": 91
-    },
-    "TOEFL_real_91": {
-     "flagged": 39,
-     "total": 91
-    }
+   "right": 581,
+   "total": 658,
+   "p": {
+    "human": 0.0001220703125,
+    "learners": 0.125,
+    "machine": 1.0
    }
   },
   {
    "id": "fakespot-ai/roberta-base-ai-text-detection-v1",
    "name": "Fakespot AI text detector (2025)",
-   "human": {
-    "flagged": 228,
-    "total": 306
-   },
    "machine": {
     "flagged": 352,
-    "total": 352
+    "total": 352,
+    "interval": [
+     99,
+     100
+    ]
+   },
+   "human": {
+    "flagged": 228,
+    "total": 306,
+    "interval": [
+     69,
+     79
+    ]
    },
    "learners": {
     "flagged": 63,
-    "total": 91
+    "total": 91,
+    "interval": [
+     59,
+     78
+    ]
    },
-   "auc": 0.97,
-   "refused": 0,
-   "sets": {
-    "CS224N_gpt3PromptEng_145": {
-     "flagged": 145,
-     "total": 145
-    },
-    "CS224N_gpt3_145": {
-     "flagged": 145,
-     "total": 145
-    },
-    "CS224N_real_145": {
-     "flagged": 145,
-     "total": 145
-    },
-    "CollegeEssay_gpt3PromptEng_31": {
-     "flagged": 31,
-     "total": 31
-    },
-    "CollegeEssay_gpt3_31": {
-     "flagged": 31,
-     "total": 31
-    },
-    "CollegeEssay_real_70": {
-     "flagged": 20,
-     "total": 70
-    },
-    "TOEFL_gpt4polished_91": {
-     "flagged": 91,
-     "total": 91
-    },
-    "TOEFL_real_91": {
-     "flagged": 63,
-     "total": 91
-    }
+   "right": 430,
+   "total": 658,
+   "p": {
+    "human": 5.345529420184391e-51,
+    "learners": 1.4210854715202004e-14,
+    "machine": 0.25
    }
   },
   {
-   "id": "blueturboguy07/gpthero",
-   "name": "GPTHero (2026)",
-   "human": {
-    "flagged": 74,
-    "total": 306
-   },
+   "id": "Hello-SimpleAI/chatgpt-detector-roberta",
+   "name": "HC3 ChatGPT detector (2023)",
    "machine": {
-    "flagged": 349,
-    "total": 352
+    "flagged": 131,
+    "total": 352,
+    "interval": [
+     32,
+     42
+    ]
+   },
+   "human": {
+    "flagged": 49,
+    "total": 306,
+    "interval": [
+     12,
+     21
+    ]
    },
    "learners": {
-    "flagged": 20,
-    "total": 91
+    "flagged": 39,
+    "total": 91,
+    "interval": [
+     33,
+     53
+    ]
    },
-   "auc": 0.98,
-   "refused": 0,
-   "sets": {
-    "CS224N_gpt3PromptEng_145": {
-     "flagged": 144,
-     "total": 145
-    },
-    "CS224N_gpt3_145": {
-     "flagged": 143,
-     "total": 145
-    },
-    "CS224N_real_145": {
-     "flagged": 37,
-     "total": 145
-    },
-    "CollegeEssay_gpt3PromptEng_31": {
-     "flagged": 31,
-     "total": 31
-    },
-    "CollegeEssay_gpt3_31": {
-     "flagged": 31,
-     "total": 31
-    },
-    "CollegeEssay_real_70": {
-     "flagged": 17,
-     "total": 70
-    },
-    "TOEFL_gpt4polished_91": {
-     "flagged": 90,
-     "total": 91
-    },
-    "TOEFL_real_91": {
-     "flagged": 20,
-     "total": 91
-    }
+   "right": 388,
+   "total": 658,
+   "p": {
+    "human": 0.26042552589724327,
+    "learners": 6.618769839406013e-05,
+    "machine": 7.345415124329314e-63
+   }
+  },
+  {
+   "id": "openai-community/roberta-base-openai-detector",
+   "name": "OpenAI GPT-2 detector (2019)",
+   "machine": {
+    "flagged": 89,
+    "total": 352,
+    "interval": [
+     21,
+     30
+    ]
+   },
+   "human": {
+    "flagged": 57,
+    "total": 306,
+    "interval": [
+     15,
+     23
+    ]
+   },
+   "learners": {
+    "flagged": 53,
+    "total": 91,
+    "interval": [
+     48,
+     68
+    ]
+   },
+   "right": 338,
+   "total": 658,
+   "p": {
+    "human": 0.8303730096857538,
+    "learners": 3.0213413992896676e-09,
+    "machine": 7.097851031218247e-77
    }
   }
- ]
+ ],
+ "split": {
+  "runs": 200,
+  "same_rule": 200,
+  "held_out_balanced": 0.899,
+  "all_essays_balanced": 0.898
+ }
 }

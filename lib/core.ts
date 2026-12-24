@@ -44,6 +44,15 @@ export function countFlags(scores: (number | null)[], threshold: number): Count 
   return { flagged: given.filter((s) => s >= threshold).length, total: given.length };
 }
 
+/** Ask First's own check: a paragraph is flagged only when both of these detectors flag it. Chosen on 749 essays, see spike/claims.py. */
+export const BOTH = ["blueturboguy07/gpthero", "fakespot-ai/roberta-base-ai-text-detection-v1"];
+
+/** The lower of the two scores, so it passes a cutoff only when both do. Null when either detector refused the paragraph or is missing. */
+export function bothScores(a: (number | null)[] | undefined, b: (number | null)[] | undefined): (number | null)[] {
+  if (!a || !b) return [];
+  return a.map((x, i) => (x === null || (b[i] ?? null) === null ? null : Math.min(x, b[i]!)));
+}
+
 export type DetectorRow = { name: string; essay: Count; watched: Count; control: Count | null };
 export type Verdict = { kind: "cannot" | "can" | "mixed" | "no-control" | "too-little"; line: string; detail: string };
 

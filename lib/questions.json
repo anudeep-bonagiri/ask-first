@@ -1,0 +1,29 @@
+{
+ "recorded": "2026-12-24",
+ "model": "claude-haiku-5-5",
+ "essay": "college",
+ "how": "One reply from the model to the prompt in app/api/check/route.ts for the sample college essay in lib/sample.json, passed through checkQuestions in lib/core.ts.",
+ "kept": [
+  {
+   "quote": "The irony of my inadequate skills, however, is not lost on my younger sister, who routinely avoids obstacles and sinks her ball straight into the hole.",
+   "question": "Why did you choose your younger sister as the contrast for your own mini-golf struggles instead of another player?"
+  },
+  {
+   "quote": "Growing up hearing tales of the golf team that my father coached and watching the LPGA from my grandfather’s couch instilled me with a passion for golf.",
+   "question": "What did you want readers to understand about your family's role in your love of golf by placing both your father and grandfather in this sentence?"
+  },
+  {
+   "quote": "When the coach cut me from middle school golf tryouts, bright purple junior clubs in hand, I was determined to get better and committed to making myself and my role models proud.",
+   "question": "Why did you include the detail about the bright purple junior clubs, and what does it add to the moment of being cut?"
+  },
+  {
+   "quote": "However, arriving at the first match brimming with four teams full of tall, strong boys and not another girl in sight made me gulp.",
+   "question": "Why did you choose the word \"brimming\" to describe the teams, and what feeling were you trying to suggest?"
+  },
+  {
+   "quote": "The shorter bathroom line was a bonus when I first arrived at the course, but all was forgotten when I went to take my first shot from the female tee box.",
+   "question": "What did you intend the lighthearted bathroom line detail to show before the story turns to the female tee box?"
+  }
+ ],
+ "dropped": 3
+}

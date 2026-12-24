@@ -1,5 +1,5 @@
 import { hostAwake, scoreParagraphs } from "@/lib/detectors";
-import { splitParagraphs, countFlags, resultLine, checkQuestions, parseJsonArray, TOOLS_QUESTION, MIN_WORDS, type DetectorRow } from "@/lib/core";
+import { splitParagraphs, countFlags, bothScores, BOTH, resultLine, checkQuestions, parseJsonArray, TOOLS_QUESTION, MIN_WORDS, type DetectorRow } from "@/lib/core";
 
 import { makeLimiter, overLimit } from "@/lib/limit";
 
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
     control: control.connected ? splitParagraphs(control.value) : { kept: [], tooShort: 0 },
   };
   const all = [...parts.essay.kept, ...parts.watched.kept, ...parts.control.kept];
-  let detectors: Part<{ threshold: number; seconds: number; list: any[]; rows: DetectorRow[] }>;
+  let detectors: Part<{ threshold: number; seconds: number; list: any[]; rows: DetectorRow[]; askFirst: DetectorRow | null }>;
   if (!host) detectors = { connected: false, why: "Not connected: no detector host is set on this server (DETECTOR_URL)." };
   else if (!all.length) detectors = { connected: false, why: `No paragraph of ${MIN_WORDS} words or more to score.` };
   else {
@@ -92,7 +92,12 @@ export async function POST(req: Request) {
         watched: countFlags(x.watched, d.threshold),
         control: control.connected ? countFlags(x.control, d.threshold) : null,
       }));
-      detectors = { connected: true, value: { threshold: d.threshold, seconds: d.seconds, list, rows } };
+      const pair = BOTH.map((id) => list.find((x) => x.id === id));
+      const both = (k: "essay" | "watched" | "control") => countFlags(bothScores(pair[0]?.[k], pair[1]?.[k]), d.threshold);
+      const askFirst: DetectorRow | null = pair.every(Boolean)
+        ? { name: "Ask First", essay: both("essay"), watched: both("watched"), control: control.connected ? both("control") : null }
+        : null;
+      detectors = { connected: true, value: { threshold: d.threshold, seconds: d.seconds, list, rows, askFirst } };
     } catch (e) {
       detectors = { connected: false, why: `Not connected: the detector host did not answer. ${why(e)}` };
     }

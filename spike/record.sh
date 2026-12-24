@@ -13,6 +13,6 @@ PY="$PWD/spike/.venv-space/bin/python"
 "$PY" -m pip -q install torch gradio -r space/requirements.txt
 (cd space && "$PY" check.py > ../spike/out/space-check.txt 2>&1) || { tail -5 spike/out/space-check.txt; exit 1; }
 tail -4 spike/out/space-check.txt
-"$PY" spike/bench.py > spike/out/bench.txt 2> spike/out/bench.err || { tail -5 spike/out/bench.err; exit 1; }
+"$PY" spike/bench.py 2> spike/out/bench.err || { tail -5 spike/out/bench.err; exit 1; }
 rm spike/out/bench.err
-cat spike/out/bench.txt
+

@@ -24,11 +24,20 @@ const short = (name: string) => name.replace(/\s*\(\d{4}\)$/, "").replace(/\s+(A
 
 const year = (name: string) => name.match(/\((\d{4})\)$/)?.[1] ?? "";
 
-type Geo = { w: number; h: number; gutter: number; laneW: number; sh: number; barH: number; gap: number; y0: number; y1: number };
+type Geo = { w: number; h: number; wide: boolean; gutter: number; laneW: number; sh: number; barH: number; lift: number; gap: number; y0: number; y1: number };
 type Outcome = { cut: number; fell: number; through: number; machines: number; people: number; asked: number; askedTotal: number };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const calm = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const WIDE = "(min-width: 1100px)"; // the same width the stylesheet switches at
+
+// A detector that refuses short paragraphs has fewer slips. Say so, per lane.
+export function refusalNotes(slips: Slip[], lanes: Lane[]) {
+  return lanes.flatMap((l, i) => {
+    const n = new Set(slips.filter((s) => s.scores[i] === null).map((s) => s.para)).size;
+    return n > 0 ? [`${short(l.name)} refused ${plural(n, "paragraph", "paragraphs")} as too short, so it has ${plural(slips.filter((s) => s.lane === i).length, "slip", "slips")}.`] : [];
+  });
+}
 
 export function Machine({
   slips,
@@ -39,7 +48,8 @@ export function Machine({
   initialUp = false,
   empty,
   top,
-  note,
+  side,
+  teaser,
   foot,
   onTest,
 }: {
@@ -51,7 +61,8 @@ export function Machine({
   initialUp?: boolean;
   empty?: string; // why there are no slips
   top?: ReactNode;
-  note?: ReactNode; // one line on the floor: why these detectors
+  side?: ReactNode; // a column beside the chart on a wide screen
+  teaser?: ReactNode; // the short form of it, on the floor of a narrow screen
   foot?: ReactNode;
   onTest?: () => void;
 }) {
@@ -70,6 +81,7 @@ export function Machine({
 
   const [geo, setGeo] = useState<Geo | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [released, setReleased] = useState<Outcome | null>(null); // set the moment the bar is let go, before the fall ends
   const [open, setOpen] = useState<number | null>(null);
   const [sound, setSound] = useState(false);
   const [keys, setKeys] = useState(false);
@@ -83,7 +95,6 @@ export function Machine({
   const soundOn = useRef(false);
   const matter = useRef<typeof import("matter-js") | null>(null);
 
-  const refused = useMemo(() => lanes.map((_, l) => new Set(slips.filter((s) => s.scores[l] === null).map((s) => s.para)).size), [slips, lanes]);
   // Is there any cutoff that flags no person and misses no machine? Only if every machine score is above every person's.
   const noPlace = useMemo(() => {
     const m = slips.filter((s) => s.kind === "m").map((s) => s.score);
@@ -98,15 +109,17 @@ export function Machine({
     const measure = () => {
       const w = el.clientWidth;
       const h = el.clientHeight;
-      const wide = w >= 900;
+      const wide = window.matchMedia(WIDE).matches;
       const gutter = wide ? 56 : 30;
       const laneW = (w - gutter - (wide ? 24 : 16)) / Math.max(1, lanes.length);
       const sh = wide ? 14 : 9;
       const barH = wide ? 96 : 92;
       // The bar lies across the scale and pushes everything under the cutoff down by its own height,
       // so it never covers a slip or a tick. The band under 0.0 is where the fallen slips pile up.
-      const gap = barH + sh + 3;
-      setGeo((g) => (g && g.w === w && g.h === h ? g : { w, h, gutter, laneW, sh, barH, gap, y0: h - gap - (wide ? 36 : 24) - 6, y1: sh + 8 }));
+      // The bar hangs a little under the line, so a slip sitting right on the cutoff is not hidden by it.
+      const lift = 5;
+      const gap = barH + sh + 3 + lift;
+      setGeo((g) => (g && g.w === w && g.h === h && g.wide === wide ? g : { w, h, wide, gutter, laneW, sh, barH, lift, gap, y0: h - gap - (wide ? 36 : 24) - 6, y1: sh + 8 }));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -165,6 +178,33 @@ export function Machine({
     return best.out;
   }, [geo, slips, lanes, yOf]);
 
+  // One slip carries the words "one paragraph". Pick the slip with the most room beside it.
+  const tag = useMemo(() => {
+    if (!geo || spots.length !== slips.length || !slips.length) return null;
+    const tw = geo.wide ? 108 : 98, th = 16;
+    const at = (i: number) => spots[i].y + (slips[i].score >= start ? 0 : geo.gap);
+    let best: { i: number; side: "r" | "l"; room: number } | null = null;
+    slips.forEach((s, i) => {
+      if (Math.abs(s.score - start) < 0.08) return; // not against the bar
+      const sp = spots[i];
+      const cy = at(i) + geo.sh / 2;
+      for (const side of ["r", "l"] as const) {
+        const x0 = side === "r" ? sp.x + sp.w + 3 : sp.x - 3 - tw;
+        if (x0 < geo.gutter + 4 || x0 + tw > geo.w - 6 || cy - th / 2 < 2) continue;
+        let room = 40;
+        slips.forEach((_, j) => {
+          if (j === i) return;
+          const o = spots[j];
+          const dx = Math.max(o.x - (x0 + tw), x0 - (o.x + o.w), 0);
+          const dy = Math.max(at(j) - (cy + th / 2), cy - th / 2 - (at(j) + geo.sh), 0);
+          room = Math.min(room, Math.max(dx, dy));
+        });
+        if (room >= 3 && (!best || room > best.room)) best = { i, side, room };
+      }
+    });
+    return best as { i: number; side: "r" | "l" } | null;
+  }, [geo, spots, slips, start]);
+
   const tally = useCallback(
     (c: number) => {
       let flagged = 0, fell = 0, through = 0, machines = 0, peopleN = 0, asked = 0, askedTotal = 0;
@@ -186,7 +226,7 @@ export function Machine({
       if (!geo) return;
       cut.current = c;
       const y = px ?? yOf(c);
-      const t = `0 ${y}px`;
+      const t = `0 ${y + geo.lift}px`;
       if (barBg.current) barBg.current.style.translate = t;
       if (barFront.current) barFront.current.style.translate = t;
       if (flood.current) flood.current.style.translate = t;
@@ -287,6 +327,7 @@ export function Machine({
       if (fly) later(() => root.classList.remove("fly"), 520);
       phase.current = "idle";
       setOutcome(null);
+      setReleased(null);
       setOpen(null);
     },
     [],
@@ -311,6 +352,7 @@ export function Machine({
     });
     root.classList.add("up");
     const t = tally(c);
+    setReleased({ cut: c, ...t });
     const fallers = slips.map((s, i) => ({ s, i })).filter((o) => o.s.kind === "p" && o.s.score >= c);
     const floorY = geo.h - 3;
     const done = () => setOutcome({ cut: c, ...t });
@@ -405,7 +447,7 @@ export function Machine({
     root.classList.add("in");
     later(() => {
       root.classList.add("drop");
-      if (flood.current) flood.current.style.translate = `0 ${yOf(start)}px`;
+      if (flood.current) flood.current.style.translate = `0 ${yOf(start) + geo.lift}px`;
     }, 250);
     later(() => {
       root.classList.remove("drop");
@@ -508,7 +550,7 @@ export function Machine({
   };
 
   const shown = open !== null ? slips[open] : null;
-  const faceUp = outcome !== null;
+  const faceUp = released !== null;
   const t0 = tally(start);
   const ticks = Array.from({ length: 11 }, (_, i) => i / 10);
   const paras = new Set(slips.map((s) => s.para)).size;
@@ -520,13 +562,13 @@ export function Machine({
     parasOf("m") > 0 ? `${parasOf("m")} by a machine` : "",
   ].filter(Boolean).join(", ");
   const byPeople = variant === "first" ? "of them written by people" : "of them on writing you watched";
-  const footnotes = lanes.flatMap((l, i) => (refused[i] > 0 ? [`${short(l.name)} refused ${plural(refused[i], "paragraph", "paragraphs")} as too short, so it has ${plural(slips.filter((s) => s.lane === i).length, "slip", "slips")}.`] : []));
+  const footnotes = variant === "embed" ? refusalNotes(slips, lanes) : []; // the first screen keeps these behind its notes link
   const makerNote = (
     <>Detector 1, in its maker's own words: “strongly suggested not to use it as a ChatGPT detector for the purposes of making grave allegations of academic misconduct”</>
   );
 
   return (
-    <div className={`scene ${variant}`} ref={scene}>
+    <div className={`scene ${variant}${side ? " has-side" : ""}`} ref={scene}>
       <div className="head">
         {top}
         {slips.length > 0 && (
@@ -535,8 +577,12 @@ export function Machine({
               <>
                 <i className="key m" /> Solid: a machine wrote it. <i className="key p" /> Outlined: a person did.{asked && <> <i className="key q" /> Dashed: the flagged essay.</>}
               </>
+            ) : keys ? (
+              <b>Arrow keys move the bar. Press Enter to let go.</b>
             ) : (
-              <>{paras} real paragraphs, face down: {who}. Higher means that detector is surer a machine wrote it. Wider means a longer paragraph.</>
+              <>
+                {paras} paragraphs, face down: {who}. <b>Drag the bar to catch the machine and spare the people. Then let go.</b>
+              </>
             )}
           </p>
         )}
@@ -589,6 +635,7 @@ export function Machine({
                 style={{ width: spots[i]?.w, height: geo.sh, ["--x" as string]: `${spots[i]?.x}px`, ["--y" as string]: `${spots[i]?.y}px` }}
               >
                 <i />
+                {tag?.i === i && <em className={`tag ${tag.side}`}>one paragraph</em>}
               </span>
             ))}
         </div>
@@ -600,7 +647,13 @@ export function Machine({
         <p className="peek" ref={peek} hidden />
         {empty && <p className="empty">{empty}</p>}
         <div className="bar-front" ref={barFront} style={geo ? { height: geo.barH } : undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-          {variant === "first" ? <h1><span>Above this line, people get called machines.</span></h1> : <p className="h1"><span>Above this line, people get called machines.</span></p>}
+          <p className="h1"><span>Above this line, people get called machines.</span></p>
+          {released && (
+            <p className="payoff" aria-live="polite">
+              <b>{released.fell}</b>
+              <span>{released.fell === 1 ? "time" : "times"}, {people} was called machine.</span>
+            </p>
+          )}
           <button
             type="button"
             className="grip"
@@ -618,7 +671,6 @@ export function Machine({
             <span ref={num}>{start.toFixed(2)}</span>
             <small>Drag ↕</small>
           </button>
-          <p className="maker">{makerNote}</p>
           {slips.length > 0 && (
             <p className="count">
               <strong>
@@ -638,12 +690,9 @@ export function Machine({
       <div className="floor">
         <div className="floor-main">
           <div className="rest" aria-hidden={faceUp} inert={faceUp}>
-            {slips.length > 0 && (
-              <p className="hint">{keys ? "Arrow keys move the line. Press Enter to let go." : "Drag the bar to where it catches the machine and spares the people. Then let go."}</p>
-            )}
-            {slips.length > 0 && <p className="tip">Tap a slip to read its paragraph and scores.</p>}
+            {slips.length > 0 && <p className="tip">Tap a slip to read it.</p>}
             <p className="maker-floor">{makerNote}</p>
-            {note && <p className="why">{note}</p>}
+            {teaser}
           </div>
           <div className="result" aria-live="polite">
             {outcome && (
@@ -673,34 +722,20 @@ export function Machine({
             )}
           </div>
         </div>
-        <div className="floor-foot">
-          <div className="foot-text">
-            <button type="button" className="sound" aria-pressed={sound} onClick={toggleSound}>
-              Sound: {sound ? "on" : "off"}
-            </button>
-            {foot}
-            {footnotes.map((f) => (
-              <p className="footnote" key={f}>{f}</p>
-            ))}
-          </div>
-        </div>
       </div>
+      <div className="foot">
+        <button type="button" className="sound" aria-pressed={sound} onClick={toggleSound}>
+          Sound: {sound ? "on" : "off"}
+        </button>
+        {foot}
+        {footnotes.map((f) => (
+          <p className="footnote" key={f}>{f}</p>
+        ))}
+      </div>
+      {side && <aside className="side">{side}</aside>}
 
       {shown && (
         <div className="reader" role="region" aria-label="One slip">
-          <p className="para-head">
-            <b>{faceUp ? shown.label : "Face down. Let go of the line to see who wrote it."}</b>
-          </p>
-          <ul className="scores">
-            {shown.scores.map((v, d) => (
-              <li key={d}>
-                <i className={v === null ? "box none" : v >= cut.current ? "box on" : "box"} />
-                <span>{lanes[d]?.name}</span>
-                <b>{v === null ? "too short" : v.toFixed(2)}</b>
-              </li>
-            ))}
-          </ul>
-          <p className="para-text">{shown.text}</p>
           <p className="para-nav">
             <button type="button" className="link" disabled={open === 0} onClick={() => setOpen(open! - 1)}>
               Previous
@@ -712,6 +747,19 @@ export function Machine({
               Close
             </button>
           </p>
+          <p className="para-head">
+            <b>{faceUp ? shown.label : "Face down. Let go of the bar to see who wrote it."}</b>
+          </p>
+          <ul className="scores">
+            {shown.scores.map((v, d) => (
+              <li key={d}>
+                <i className={v === null ? "box none" : v >= cut.current ? "box on" : "box"} />
+                <span>{lanes[d]?.name}</span>
+                <b>{v === null ? "too short" : v.toFixed(2)}</b>
+              </li>
+            ))}
+          </ul>
+          <p className="para-text">{shown.text}</p>
         </div>
       )}
     </div>

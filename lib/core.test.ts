@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitParagraphs, countFlags, resultLine, checkQuestions, parseJsonArray, type DetectorRow } from "./core.ts";
+import { splitParagraphs, countFlags, bothScores, resultLine, checkQuestions, parseJsonArray, type DetectorRow } from "./core.ts";
 
 const sentence = (n: number, tag = "word") => Array.from({ length: n }, (_, i) => `${tag}${i}`).join(" ") + ".";
 
@@ -120,4 +120,18 @@ test("result line: a detector that refused most paragraphs is named and left out
   const v = resultLine([row("A", [0, 8], [6, 6]), row("Picky", [0, 1], [2, 2]), row("None", [3, 8], [0, 0])]);
   assert.equal(v.kind, "can");
   assert.match(v.detail, /Left out, too few paragraphs long enough to score: Picky, None\./);
+});
+
+test("Ask First's check flags only when both detectors flag, and refuses when either does", () => {
+  assert.deepEqual(countFlags(bothScores([0.9, 0.9, 0.2, null, 0.9], [0.8, 0.1, 0.9, 0.9, null]), 0.5), { flagged: 1, total: 3 });
+  assert.deepEqual(bothScores(undefined, [0.9]), []);
+});
+
+test("the recorded claims: Ask First catches as many machine essays as its best detector and flags fewer real ones", async () => {
+  const b = JSON.parse((await import("node:fs")).readFileSync(new URL("../spike/out/bench.json", import.meta.url), "utf8"));
+  const [us, ...rest] = b.detectors;
+  assert.equal(us.id, "ask-first");
+  assert.ok(rest.every((d: any) => us.right > d.right && us.learners.flagged < d.learners.flagged));
+  assert.equal(us.machine.flagged, rest[0].machine.flagged);
+  assert.ok(us.human.flagged < rest[0].human.flagged && rest[0].p.human < 0.01);
 });

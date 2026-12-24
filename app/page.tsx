@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import sample from "@/lib/sample.json";
 import bench from "@/spike/out/bench.json";
 import { cannotTell, CLOSE_GAP } from "@/lib/core";
-import { Machine, type Slip, type Lane } from "./Machine";
+import questions from "@/lib/questions.json";
+import { Machine, refusalNotes, type Slip, type Lane } from "./Machine";
 
 type Count = { flagged: number; total: number };
 type Row = { name: string; essay: Count; watched: Count; control: Count | null };
@@ -67,6 +68,13 @@ const sampleLanes: Lane[] = sample.detectors.map((d) => ({ name: d.name, href: r
 const sampleCannot = (human: "learners" | "college") =>
   cannotTell(sample.detectors.map((d) => ({ name: d.name, watched: d[human], control: d.machine })));
 
+// The sample questions: one recorded reply, written for the sample college essay. A question is shown
+// only if its quote is in that essay word for word, checked again here.
+const flat = (t: string) => t.replace(/\s+/g, " ").trim();
+const sampleQs = questions.kept.filter((q) => sample.paragraphs[questions.essay as SampleKey].some((p) => flat(p).includes(flat(q.quote))));
+const shortestQ = [...sampleQs].sort((a, b) => a.quote.length + a.question.length - (b.quote.length + b.question.length))[0];
+const sampleNotes = refusalNotes(sampleSlips, sampleLanes);
+
 function SampleFinding() {
   const n = sample.detectors.length;
   const told = (human: "learners" | "college") => {
@@ -94,6 +102,7 @@ export default function Page() {
   const [status, setStatus] = useState<Status | null>(null);
   const [faceUp, setFaceUp] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const notesRef = useRef<HTMLDetailsElement>(null);
   const firstBox = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -178,27 +187,78 @@ export default function Page() {
           people="real people's writing"
           initialUp={faceUp}
           onTest={toPaste}
-          note="Why these four: they are open, so anyone can run them again and check. Paid school tools are closed."
           top={
-            <div className="top-row">
-              <p className="mark">Ask First</p>
-              <p className="pitch">For teachers. Before you accuse a student of using AI, test the detector on writing you watched them do.</p>
-              {tools}
-            </div>
+            <>
+              <div className="top-row">
+                <p className="mark">Ask First</p>
+                {tools}
+              </div>
+              <h1 className="pitch">For teachers: test the detector before you accuse.</h1>
+            </>
+          }
+          side={
+            sampleQs.length > 0 && (
+              <>
+                <h2>Then ask {sampleQs.length} questions only the author could answer.</h2>
+                <p className="side-note">Each is tied to a sentence from the essay. Sample: Claude wrote these for the college essay on this chart.</p>
+                <ol>
+                  {sampleQs.map((q) => (
+                    <li key={q.quote}>
+                      <q>{q.quote}</q>
+                      <p>{q.question}</p>
+                    </li>
+                  ))}
+                </ol>
+                <p className="side-note"><a href="#five">Read the full sentences</a></p>
+              </>
+            )
+          }
+          teaser={
+            shortestQ && (
+              <div className="teaser">
+                <p><b>Then ask {sampleQs.length} questions only the author could answer.</b> Sample:</p>
+                <q>{shortestQ.quote}</q>
+                <p>{shortestQ.question} <a href="#five">All {sampleQs.length}</a></p>
+              </div>
+            )
           }
           foot={
             <>
-            {statusLines}
-            <p className="caption">
-              This chart is <a href="/proof">a recorded run</a>, not live. Sample, not a real student: public texts from <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>, with the real scores four open detectors gave them.
-            </p>
+              <p className="caption">
+                Recorded sample run, not live. Not a real student.{" "}
+                <a href="#notes" onClick={() => notesRef.current && (notesRef.current.open = true)}>Notes on this chart</a>
+              </p>
+              {scoringOff || (status && !status.claudeKey) ? statusLines : null}
             </>
           }
         />
 
       <div className="below">
-      <details className="screen sample-more">
-        <summary>How to read the scale, and the sample counts per detector</summary>
+      {sampleQs.length > 0 && (
+        <section className="screen five" id="five">
+          <h2>Sample: {sampleQs.length} questions for the college essay on the chart</h2>
+          <ol>
+            {sampleQs.map((q) => (
+              <li key={q.quote}>
+                <blockquote><mark>“{q.quote}”</mark></blockquote>
+                <p>{q.question}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="detail">
+            Claude ({questions.model}) wrote these on {questions.recorded} from the same instructions this page uses for your essay. The code kept a question only if its quoted sentence is in the essay word for word.
+            {questions.dropped > 0 && ` ${questions.dropped} more passed the check and were left out, because only ${sampleQs.length} fit on the page.`} On your own essay you print them with room for the answers.
+          </p>
+        </section>
+      )}
+
+      <details className="screen sample-more" id="notes" ref={notesRef}>
+        <summary>Notes on this chart: where it comes from, how to read it, counts per detector</summary>
+        <p className="detail">
+          This chart is <a href="/proof">a recorded run</a>, not live. Sample, not a real student: public texts from <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>, with the real scores four open detectors gave them.
+          {sampleNotes.map((f) => ` ${f}`).join("")} Why these four: they are open, so anyone can run them again and check. Paid school tools are closed.
+        </p>
+        {statusLines}
         <p className="detail">
           Each slip is one paragraph, set at the machine score one detector gave it, from 0.0 at the floor to 1.0 at the top. Its width is its word count. A detector calls a paragraph machine-written when the score is at or above the line. The recorded run used {sample.threshold}. Tap any slip to read the real paragraph with its four scores.
         </p>
