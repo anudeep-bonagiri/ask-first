@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import sample from "@/lib/sample.json";
 import bench from "@/spike/out/bench.json";
 import { cannotTell, CLOSE_GAP } from "@/lib/core";
-import { Sheets, flaggedTotal, type SheetData } from "./Sheets";
+import { Machine, type Slip, type Lane } from "./Machine";
 
 type Count = { flagged: number; total: number };
 type Row = { name: string; essay: Count; watched: Count; control: Count | null };
@@ -14,7 +14,7 @@ type Result = {
   paragraphs?: { essay: string[]; watched: string[]; control: string[] };
   leftOut: { essay: number; watched: number; control: number; minWords: number };
   control: { connected: boolean; why?: string };
-  detectors: { connected: true; value: { threshold: number; seconds: number; list: Det[]; rows: Row[] } } | { connected: false; why: string };
+  detectors: { connected: true; value: { threshold: number; seconds: number; list: Det[]; rows: Row[]; askFirst: Row | null } } | { connected: false; why: string };
   verdict: { kind: string; line: string; detail: string } | null;
   questions:
     | { connected: true; value: { kept: { quote: string; question: string }[]; dropped: { quote: string; question: string; reason: string }[] } }
@@ -23,8 +23,9 @@ type Result = {
 type Status = { claudeKey: boolean; detectorHost: string };
 
 const count = (c: Count | null) => (c ? `${c.flagged} of ${c.total}` : "not connected");
-// The detector that best separates real essays from machine essays in our recorded run.
-const best = bench.detectors.reduce((a, b) => (b.auc > a.auc ? b : a));
+// Our rule first, then the detectors on their own, best first. Worked out by spike/claims.py.
+const [us, , ...others] = bench.detectors;
+const usual = others.map((d) => d.learners.flagged);
 const LIANG = "https://hai.stanford.edu/news/ai-detectors-biased-against-non-native-english-writers";
 
 function Dots({ scores, threshold }: { scores: (number | null)[]; threshold: number }) {
@@ -39,51 +40,46 @@ function Dots({ scores, threshold }: { scores: (number | null)[]; threshold: num
 
 // The sample case: public texts and the scores of the recorded run, built by scripts/sample.py.
 type SampleKey = "learners" | "college" | "machine";
-const SAMPLE_NAMES: Record<SampleKey, { name: string; note: string; plain: string }> = {
-  learners: { name: "English learners", note: "8 TOEFL essays", plain: "the English learners' essays" },
-  college: { name: "College student", note: "1 essay, 6 pieces", plain: "the college essay" },
-  machine: { name: "Machine", note: "GPT-3.5 essay", plain: "the machine essay" },
+const SAMPLE: Record<SampleKey, { kind: Slip["kind"]; plain: string; label: (i: number, n: number) => string }> = {
+  learners: { kind: "p", plain: "the English learners' essays", label: (i, n) => `A real person wrote this. English learner, TOEFL essay ${i} of ${n}.` },
+  college: { kind: "p", plain: "the college essay", label: (i, n) => `A real person wrote this. College student, piece ${i} of ${n} of one essay.` },
+  machine: { kind: "m", plain: "the machine essay", label: (i, n) => `A machine wrote this. GPT-3.5 essay, paragraph ${i} of ${n}.` },
 };
-const SAMPLE_ORDER: SampleKey[] = ["learners", "machine", "college"];
-const sampleSheets: SheetData[] = SAMPLE_ORDER.map((key) => ({
-  key,
-  name: SAMPLE_NAMES[key].name,
-  note: SAMPLE_NAMES[key].note,
-  paragraphs: sample.paragraphs[key],
-  scores: sample.detectors.map((d) => d[key].scores),
-}));
-const sampleDetectors = sample.detectors.map((d) => d.name);
-// Pieces of real people's writing that at least one detector flagged, counted from the recorded run.
-const HUMAN: ("learners" | "college")[] = ["learners", "college"];
-const humanPieces = HUMAN.reduce((n, k) => n + sample.paragraphs[k].length, 0);
-const humanFlagged = HUMAN.reduce(
-  (n, k) => n + sample.paragraphs[k].filter((_, i) => sample.detectors.some((d) => (d[k].scores[i] ?? 0) >= sample.threshold)).length,
-  0,
+const SAMPLE_KEYS = Object.keys(SAMPLE) as SampleKey[];
+const wordCount = (t: string) => t.split(/\s+/).filter(Boolean).length;
+const repo = (d: { name: string; id: string }) => (d.name.startsWith("GPTHero") ? `https://github.com/${d.id}` : `https://huggingface.co/${d.id}`);
+
+// One slip per paragraph per detector. A null score is a refusal: no slip, and the lane says so.
+function toSlips(groups: { key: string; kind: Slip["kind"]; paragraphs: string[]; label: (i: number, n: number) => string; scores: (number | null)[][] }[]): Slip[] {
+  return groups.flatMap((g) =>
+    g.paragraphs.flatMap((text, i) => {
+      const scores = g.scores.map((row) => row[i] ?? null);
+      return scores.flatMap((score, lane) =>
+        score === null ? [] : [{ id: `${g.key}-${i}-${lane}`, lane, score, words: wordCount(text), kind: g.kind, para: `${g.key}-${i}`, label: g.label(i + 1, g.paragraphs.length), text, scores }],
+      );
+    }),
+  );
+}
+const sampleSlips = toSlips(
+  SAMPLE_KEYS.map((key) => ({ key, kind: SAMPLE[key].kind, paragraphs: sample.paragraphs[key], label: SAMPLE[key].label, scores: sample.detectors.map((d) => d[key].scores) })),
 );
+const sampleLanes: Lane[] = sample.detectors.map((d) => ({ name: d.name, href: repo(d) }));
 const sampleCannot = (human: "learners" | "college") =>
   cannotTell(sample.detectors.map((d) => ({ name: d.name, watched: d[human], control: d.machine })));
 
-function SampleFinding({ picked }: { picked: number | null }) {
-  const t = (k: SampleKey) => flaggedTotal(sampleSheets[SAMPLE_ORDER.indexOf(k)], sample.threshold)!;
+function SampleFinding() {
   const n = sample.detectors.length;
   const told = (human: "learners" | "college") => {
     const c = sampleCannot(human);
-    const who = SAMPLE_NAMES[human].plain;
+    const who = SAMPLE[human].plain;
     if (c.length === 0) return `All ${n} detectors could tell ${who} from the machine essay.`;
     if (c.length === n) return `None of the ${n} detectors could tell ${who} from the machine essay.`;
     return `${c.length} of ${n} could not tell ${who} from the machine essay: ${c.map((r) => r.name).join(", ")}.`;
   };
   return (
-    <div className="finding">
-      <p className="verdict">
-        On real essays by English learners, {t("learners").flagged} of {t("learners").total} squares came up yellow. On the machine essay, {t("machine").flagged} of {t("machine").total}.
-      </p>
-      <p className="detail">
-        {picked !== null && (SAMPLE_ORDER[picked] === "machine" ? "You picked the machine essay. " : `You picked ${SAMPLE_NAMES[SAMPLE_ORDER[picked]].plain}. A person wrote it. `)}
-        {told("learners")} {told("college")} A detector counts as able to tell when it flags the machine essay at a rate at least {CLOSE_GAP * 100} points above the human text.
-      </p>
-      <p className="detail">Tap any paragraph on a sheet to read it with its four scores.</p>
-    </div>
+    <p className="detail">
+      {told("learners")} {told("college")} A detector counts as able to tell when it flags the machine essay at a rate at least {CLOSE_GAP * 100} points above the human text.
+    </p>
   );
 }
 
@@ -97,7 +93,6 @@ export default function Page() {
   const [result, setResult] = useState<Result | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [faceUp, setFaceUp] = useState(false);
-  const [picked, setPicked] = useState<number | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const firstBox = useRef<HTMLTextAreaElement>(null);
 
@@ -140,115 +135,101 @@ export default function Page() {
   const scoringOff = status !== null && status.detectorHost !== "awake";
   const det = result?.detectors.connected ? result.detectors.value : null;
   const qs = result?.questions.connected ? result.questions.value : null;
-  const liveSheets: SheetData[] | null = result?.paragraphs
-    ? [
-        { key: "essay", name: "Flagged essay", note: "the essay in question", paragraphs: result.paragraphs.essay, scores: det ? det.list.map((d) => d.essay) : null },
-        { key: "watched", name: "Watched writing", note: "written while you watched", paragraphs: result.paragraphs.watched, scores: det ? det.list.map((d) => d.watched) : null },
-        {
-          key: "control",
-          name: "Machine control",
-          note: `written by ${result.model}`,
-          paragraphs: result.paragraphs.control,
-          scores: det && result.control.connected ? det.list.map((d) => d.control) : null,
-          missing: result.control.connected ? undefined : "Not connected",
-        },
-      ]
-    : null;
+  const liveSlips: Slip[] =
+    result?.paragraphs && det
+      ? toSlips([
+          { key: "essay", kind: "q", paragraphs: result.paragraphs.essay, label: (i, n) => `The flagged essay, paragraph ${i} of ${n}. Nobody knows who wrote it.`, scores: det.list.map((d) => d.essay) },
+          { key: "watched", kind: "p", paragraphs: result.paragraphs.watched, label: (i, n) => `Writing you watched, paragraph ${i} of ${n}. The student wrote it.`, scores: det.list.map((d) => d.watched) },
+          ...(result.control.connected
+            ? [{ key: "control", kind: "m" as const, paragraphs: result.paragraphs.control, label: (i: number, n: number) => `Machine control by ${result.model}, paragraph ${i} of ${n}.`, scores: det.list.map((d) => d.control) }]
+            : []),
+        ])
+      : [];
+  const tools = (
+    <button type="button" className={scoringOff ? "go quiet" : "go"} onClick={toPaste}>
+      Paste your own
+    </button>
+  );
+  const statusLines = status && (
+    <ul className="status">
+      <li className={status.detectorHost === "awake" ? "ok" : "off"}>
+        {status.detectorHost === "awake"
+          ? "Detectors: connected"
+          : status.detectorHost === "not set"
+            ? "Live scoring is off: no detector host is connected. These slips are a recorded run."
+            : "Live scoring is off: the detector host is not answering, it may be asleep. These slips are a recorded run."}
+      </li>
+      <li className={status.claudeKey ? "ok" : "off"}>Claude (control essay and questions): {status.claudeKey ? "connected" : "not connected"}</li>
+    </ul>
+  );
 
   return (
     <main>
-      <div className="first screen">
-        <header className="pitch">
-          <p className="mark">Ask First</p>
-          <h1>Test the detector before you question the student.</h1>
-          <p className="found">
-            In our recorded run, at least one of four open detectors called {humanFlagged} of {humanPieces} pieces of real people's writing machine-written.
-          </p>
-          <p className="lede">Paste the flagged essay and something the same student wrote while you watched. Four open detectors mark every paragraph of both, and of a machine essay on the same prompt.</p>
-          <p className="actions">
-            <button type="button" className={scoringOff ? "go quiet" : "go"} onClick={toPaste}>
-              Paste your own
-            </button>
-            {faceUp && (
-              <button
-                type="button"
-                className="link"
-                onClick={() => {
-                  setFaceUp(false);
-                  setPicked(null);
-                }}
-              >
-                Hide the names
-              </button>
-            )}
-          </p>
-          {status && (
-            <ul className="status">
-              <li className={status.detectorHost === "awake" ? "ok" : "off"}>
-                {status.detectorHost === "awake"
-                  ? "Detectors: connected"
-                  : status.detectorHost === "not set"
-                    ? "Live scoring is off: no detector host is connected. The sheets on this page are a recorded run."
-                    : "Live scoring is off: the detector host is not answering, it may be asleep. The sheets on this page are a recorded run."}
-              </li>
-              <li className={status.claudeKey ? "ok" : "off"}>Claude (control essay and questions): {status.claudeKey ? "connected" : "not connected"}</li>
-            </ul>
-          )}
-        </header>
+      <Machine
+          key={faceUp ? "up" : "down"}
+          variant="first"
+          slips={sampleSlips}
+          lanes={sampleLanes}
+          start={sample.threshold}
+          people="real people's writing"
+          initialUp={faceUp}
+          onTest={toPaste}
+          top={
+            <div className="top-row">
+              <p className="mark">Ask First</p>
+              {tools}
+            </div>
+          }
+          rest={
+            <>
+              <div className="tools-row">
+                <p className="mark">Ask First</p>
+                {tools}
+              </div>
+              {statusLines}
+            </>
+          }
+          foot={
+            <p className="caption">
+              Sample, not a real student: public texts from <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>. Real paragraphs, and the real scores four open detectors gave them in <a href="/proof">the recorded run</a>.
+            </p>
+          }
+        />
 
-        <section className="desk" aria-label="Sample case">
-          <p className="ask">{faceUp ? "Two of these were written by real people. One was written by a machine." : "Two of these were written by real people. One was written by a machine. Tap the sheet you think the machine wrote."}</p>
-          <Sheets
-            sheets={sampleSheets}
-            detectors={sampleDetectors}
-            threshold={sample.threshold}
-            faceUp={faceUp}
-            picked={picked}
-            onPick={(i) => {
-              setPicked(i);
-              setFaceUp(true);
-            }}
-            label="Three sample sheets"
-          />
-          {faceUp && <SampleFinding picked={picked} />}
-        </section>
-        <div className="under">
-          <p className="caption">
-            Sample, not a real student: public texts from <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>. Each bar of lines is one paragraph at its real length. A square is yellow when that detector gave the paragraph a machine score of {sample.threshold} or more. Scores are from <a href="/proof">the recorded run</a>.
-          </p>
-          {faceUp && (
-            <details>
-              <summary>Sample counts per detector</summary>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Paragraphs flagged as machine-written</th>
-                    <th>English learners, 8 real TOEFL essays</th>
-                    <th>College student, 1 real essay in 6 pieces</th>
-                    <th>Machine, 1 GPT-3.5 essay</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sample.detectors.map((d) => (
-                    <tr key={d.id}>
-                      <th>
-                        {d.name}
-                        <small>{d.id}. License: {d.license}. {d.warning}</small>
-                      </th>
-                      {(["learners", "college", "machine"] as const).map((k) => (
-                        <td key={k}>
-                          <strong>{count(d[k])}</strong>
-                          <Dots scores={d[k].scores} threshold={sample.threshold} />
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </details>
-          )}
-        </div>
-      </div>
+      <div className="below">
+      <details className="screen sample-more">
+        <summary>How to read the scale, and the sample counts per detector</summary>
+        <p className="detail">
+          Each slip is one paragraph, set at the machine score one detector gave it, from 0.0 at the floor to 1.0 at the top. Its width is its word count. A detector calls a paragraph machine-written when the score is at or above the line. The recorded run used {sample.threshold}. Tap any slip to read the real paragraph with its four scores.
+        </p>
+        <SampleFinding />
+        <table>
+          <thead>
+            <tr>
+              <th>Paragraphs flagged as machine-written at {sample.threshold}</th>
+              <th>English learners, 8 real TOEFL essays</th>
+              <th>College student, 1 real essay in 6 pieces</th>
+              <th>Machine, 1 GPT-3.5 essay</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sample.detectors.map((d) => (
+              <tr key={d.id}>
+                <th>
+                  {d.name}
+                  <small>{d.id}. License: {d.license}. {d.warning}</small>
+                </th>
+                {SAMPLE_KEYS.map((k) => (
+                  <td key={k}>
+                    <strong>{count(d[k])}</strong>
+                    <Dots scores={d[k].scores} threshold={sample.threshold} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
 
       <form onSubmit={run} className="screen" ref={formRef} id="paste">
         <h2>Paste your own</h2>
@@ -290,13 +271,14 @@ export default function Page() {
             ) : (
               <p className="off-box">{result.detectors.connected ? "" : result.detectors.why} No scores are shown, because none were measured.</p>
             )}
-            {liveSheets && (
-              <Sheets
-                sheets={liveSheets}
-                detectors={det ? det.list.map((d) => d.name) : []}
-                threshold={det?.threshold ?? 0.5}
-                faceUp
-                label="Your three texts"
+            {result.paragraphs && (
+              <Machine
+                variant="embed"
+                slips={liveSlips}
+                lanes={det ? det.list.map((d) => ({ name: d.name })) : sampleLanes.map((l) => ({ name: l.name }))}
+                start={det?.threshold ?? 0.5}
+                people="writing you watched"
+                empty={det ? undefined : "Not connected. No slips, because no scores were measured."}
               />
             )}
             {det && (
@@ -311,6 +293,14 @@ export default function Page() {
                     </tr>
                   </thead>
                   <tbody>
+                    {det.askFirst && (
+                      <tr className="us">
+                        <th>Ask First<small>Flagged only when our two strongest detectors agree.</small></th>
+                        <td><strong>{count(det.askFirst.essay)}</strong></td>
+                        <td><strong>{count(det.askFirst.watched)}</strong></td>
+                        <td>{det.askFirst.control ? <strong>{count(det.askFirst.control)}</strong> : <em>not connected</em>}</td>
+                      </tr>
+                    )}
                     {det.rows.map((r, i) => (
                       <tr key={r.name}>
                         <th>
@@ -395,10 +385,11 @@ export default function Page() {
       )}
 
       <section className="screen bench" id="bench">
-        <h2>The best detector we tested still flags real students</h2>
+        <h2>Ask First got {us.right} of {us.total} essays right</h2>
         <p>
-          We ran all four on {bench.essays} public essays. {best.name} came out ahead: it caught {best.machine.flagged} of {best.machine.total} machine essays
-          and separated the two groups best. It also flagged {best.learners.flagged} of {best.learners.total} real essays by English learners. That is why you ask first.
+          The three older detectors got {Math.min(...others.map((d) => d.right))} to {Math.max(...others.map((d) => d.right))}. Ask First flags an essay only when its two strongest
+          detectors agree. It still caught {us.machine.flagged} of {us.machine.total} machine essays, and it wrongly flagged {us.learners.flagged} of {us.learners.total} English learners
+          where the older ones flagged {Math.min(...usual)} to {Math.max(...usual)}.
         </p>
         <table>
           <thead>
@@ -406,13 +397,15 @@ export default function Page() {
           </thead>
           <tbody>
             {bench.detectors.map((d) => (
-              <tr key={d.id}><th scope="row">{d.name}</th><td>{count(d.machine)}</td><td>{count(d.human)}</td><td>{count(d.learners)}</td></tr>
+              <tr key={d.id} className={d === us ? "us" : undefined}><th scope="row">{d.name}</th><td>{count(d.machine)}</td><td>{count(d.human)}</td><td>{count(d.learners)}</td></tr>
             ))}
           </tbody>
         </table>
+        <p>It is still wrong about {us.human.flagged} of {us.human.total} real essays. That is why you ask first.</p>
         <p className="detail">
-          Whole essays from Liang et al. 2023, cutoff {bench.threshold}. The machine essays were written by GPT-3.5, so this says nothing about newer models.
-          English learners are part of the real essays. The {bench.essays - best.machine.total - best.human.total} real essays that GPT-4 polished are left out of both groups. We did not test paid detectors.
+          We checked the rule by choosing it on half the essays and testing it on the other half, {bench.split.runs} times. The same rule won {bench.split.same_rule} times.
+          Whole essays from Liang et al. 2023, cutoff {bench.threshold}. The machine essays were written by GPT-3.5, so this says nothing about newer models. English learners are part of the real essays.
+          The {bench.essays - us.machine.total - us.human.total} real essays that GPT-4 polished are left out. We did not test paid detectors.
         </p>
       </section>
       <details className="screen about">
@@ -434,6 +427,7 @@ export default function Page() {
         </p>
       </details>
       <footer className="screen">Ask First stores nothing and has no accounts. It never says guilty or not guilty.</footer>
+      </div>
     </main>
   );
 }
