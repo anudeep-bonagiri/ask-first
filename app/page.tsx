@@ -1,5 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import sample from "@/lib/sample.json";
+import { cannotTell, CLOSE_GAP } from "@/lib/core";
+import { Sheets, flaggedTotal, type SheetData } from "./Sheets";
 
 type Count = { flagged: number; total: number };
 type Row = { name: string; essay: Count; watched: Count; control: Count | null };
@@ -7,6 +10,7 @@ type Det = { id: string; name: string; license: string; warning: string; essay: 
 type Result = {
   model: string;
   toolsQuestion: string;
+  paragraphs?: { essay: string[]; watched: string[]; control: string[] };
   leftOut: { essay: number; watched: number; control: number; minWords: number };
   control: { connected: boolean; why?: string };
   detectors: { connected: true; value: { threshold: number; seconds: number; list: Det[]; rows: Row[] } } | { connected: false; why: string };
@@ -18,14 +22,58 @@ type Result = {
 type Status = { claudeKey: boolean; detectorHost: string };
 
 const count = (c: Count | null) => (c ? `${c.flagged} of ${c.total}` : "not connected");
+const LIANG = "https://hai.stanford.edu/news/ai-detectors-biased-against-non-native-english-writers";
 
 function Dots({ scores, threshold }: { scores: number[]; threshold: number }) {
   return (
     <span className="dots" aria-hidden>
       {scores.map((s, i) => (
-        <i key={i} className={s >= threshold ? "on" : ""} title={`Paragraph ${i + 1}: machine score ${s.toFixed(2)}`} />
+        <i key={i} className={s >= threshold ? "box on" : "box"} title={`Paragraph ${i + 1}: machine score ${s.toFixed(2)}`} />
       ))}
     </span>
+  );
+}
+
+// The sample case: public texts and the scores of the recorded run, built by scripts/sample.py.
+type SampleKey = "learners" | "college" | "machine";
+const SAMPLE_NAMES: Record<SampleKey, { name: string; note: string; plain: string }> = {
+  learners: { name: "English learners", note: "8 TOEFL essays", plain: "the English learners' essays" },
+  college: { name: "College student", note: "1 essay, 6 pieces", plain: "the college essay" },
+  machine: { name: "Machine", note: "GPT-3.5 essay", plain: "the machine essay" },
+};
+const SAMPLE_ORDER: SampleKey[] = ["learners", "machine", "college"];
+const sampleSheets: SheetData[] = SAMPLE_ORDER.map((key) => ({
+  key,
+  name: SAMPLE_NAMES[key].name,
+  note: SAMPLE_NAMES[key].note,
+  paragraphs: sample.paragraphs[key],
+  scores: sample.detectors.map((d) => d[key].scores),
+}));
+const sampleDetectors = sample.detectors.map((d) => d.name);
+const sampleCannot = (human: "learners" | "college") =>
+  cannotTell(sample.detectors.map((d) => ({ name: d.name, watched: d[human], control: d.machine })));
+
+function SampleFinding({ picked }: { picked: number | null }) {
+  const t = (k: SampleKey) => flaggedTotal(sampleSheets[SAMPLE_ORDER.indexOf(k)], sample.threshold)!;
+  const n = sample.detectors.length;
+  const told = (human: "learners" | "college") => {
+    const c = sampleCannot(human);
+    const who = SAMPLE_NAMES[human].plain;
+    if (c.length === 0) return `All ${n} detectors could tell ${who} from the machine essay.`;
+    if (c.length === n) return `None of the ${n} detectors could tell ${who} from the machine essay.`;
+    return `${c.length} of ${n} could not tell ${who} from the machine essay: ${c.map((r) => r.name).join(", ")}.`;
+  };
+  return (
+    <div className="finding">
+      <p className="verdict">
+        On real essays by English learners, {t("learners").flagged} of {t("learners").total} squares came up yellow. On the machine essay, {t("machine").flagged} of {t("machine").total}.
+      </p>
+      <p className="detail">
+        {picked !== null && (SAMPLE_ORDER[picked] === "machine" ? "You picked the machine essay. " : `You picked ${SAMPLE_NAMES[SAMPLE_ORDER[picked]].plain}. A person wrote it. `)}
+        {told("learners")} {told("college")} A detector counts as able to tell when it flags the machine essay at a rate at least {CLOSE_GAP * 100} points above the human text.
+      </p>
+      <p className="detail">Tap any paragraph on a sheet to read it with its three scores.</p>
+    </div>
   );
 }
 
@@ -38,9 +86,17 @@ export default function Page() {
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
+  const [faceUp, setFaceUp] = useState(false);
+  const [picked, setPicked] = useState<number | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const firstBox = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     fetch("/api/check").then((r) => r.json()).then(setStatus).catch(() => setStatus(null));
+  }, []);
+  useEffect(() => {
+    // A link can open the sample with the names already face up: /?names=up
+    if (new URLSearchParams(window.location.search).get("names") === "up") setFaceUp(true);
   }, []);
   useEffect(() => {
     if (!busy) return;
@@ -65,41 +121,134 @@ export default function Page() {
     setBusy(false);
   }
 
+  function toPaste() {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    formRef.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    firstBox.current?.focus({ preventScroll: true });
+  }
+
   const det = result?.detectors.connected ? result.detectors.value : null;
   const qs = result?.questions.connected ? result.questions.value : null;
+  const liveSheets: SheetData[] | null = result?.paragraphs
+    ? [
+        { key: "essay", name: "Flagged essay", note: "the essay in question", paragraphs: result.paragraphs.essay, scores: det ? det.list.map((d) => d.essay) : null },
+        { key: "watched", name: "Watched writing", note: "written while you watched", paragraphs: result.paragraphs.watched, scores: det ? det.list.map((d) => d.watched) : null },
+        {
+          key: "control",
+          name: "Machine control",
+          note: `written by ${result.model}`,
+          paragraphs: result.paragraphs.control,
+          scores: det && result.control.connected ? det.list.map((d) => d.control) : null,
+          missing: result.control.connected ? undefined : "Not connected",
+        },
+      ]
+    : null;
 
   return (
     <main>
-      <header className="screen">
-        <h1>Ask First</h1>
-        <p className="lede">Before you accuse a student of using AI, test the detector on their own writing and get five questions to ask.</p>
-        {status && (
-          <p className="status">
-            <span className={status.detectorHost === "awake" ? "ok" : "off"}>
-              Detectors: {status.detectorHost === "awake" ? "connected" : status.detectorHost === "not set" ? "not connected" : "host is not answering, it may be asleep"}
-            </span>
-            <span className={status.claudeKey ? "ok" : "off"}>Claude (control essay and questions): {status.claudeKey ? "connected" : "not connected"}</span>
+      <div className="first screen">
+        <header className="pitch">
+          <p className="mark">Ask First</p>
+          <h1>Test the detector before you question the student.</h1>
+          <p className="lede">Paste the flagged essay and something the same student wrote while you watched. Three open detectors mark every paragraph of both, and of a machine essay on the same prompt.</p>
+          <p className="actions">
+            <button type="button" className="go" onClick={toPaste}>
+              Paste your own
+            </button>
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                setFaceUp(!faceUp);
+                setPicked(null);
+              }}
+            >
+              {faceUp ? "Hide the names" : "Show the names"}
+            </button>
           </p>
-        )}
-      </header>
+          {status && (
+            <ul className="status">
+              <li className={status.detectorHost === "awake" ? "ok" : "off"}>
+                Detectors: {status.detectorHost === "awake" ? "connected" : status.detectorHost === "not set" ? "not connected" : "host is not answering, it may be asleep"}
+              </li>
+              <li className={status.claudeKey ? "ok" : "off"}>Claude (control essay and questions): {status.claudeKey ? "connected" : "not connected"}</li>
+            </ul>
+          )}
+        </header>
 
-      <form onSubmit={run} className="screen">
+        <section className="desk" aria-label="Sample case">
+          <p className="ask">{faceUp ? "Two of these are real people's writing. One is a machine's." : "Two of these are real people's writing. One is a machine's. Tap the machine."}</p>
+          <Sheets
+            sheets={sampleSheets}
+            detectors={sampleDetectors}
+            threshold={sample.threshold}
+            faceUp={faceUp}
+            picked={picked}
+            onPick={(i) => {
+              setPicked(i);
+              setFaceUp(true);
+            }}
+            label="Three sample sheets"
+          />
+          {faceUp && <SampleFinding picked={picked} />}
+        </section>
+        <div className="under">
+          <p className="caption">
+            Sample, not a real student: public texts from <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>. Each bar of lines is one paragraph at its real length. The three margin squares are the three detectors, in this order: {sampleDetectors.join(", ")}. A square is yellow when that detector gave the paragraph a machine score of {sample.threshold} or more. Scores are from the recorded run in docs/PROOF.md.
+          </p>
+          {faceUp && (
+            <details>
+              <summary>Sample counts per detector</summary>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Paragraphs flagged as machine-written</th>
+                    <th>English learners, 8 real TOEFL essays</th>
+                    <th>College student, 1 real essay in 6 pieces</th>
+                    <th>Machine, 1 GPT-3.5 essay</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sample.detectors.map((d) => (
+                    <tr key={d.id}>
+                      <th>
+                        {d.name}
+                        <small>{d.id}. License: {d.license}. {d.warning}</small>
+                      </th>
+                      {(["learners", "college", "machine"] as const).map((k) => (
+                        <td key={k}>
+                          <strong>{count(d[k])}</strong>
+                          <Dots scores={d[k].scores} threshold={sample.threshold} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          )}
+        </div>
+      </div>
+
+      <form onSubmit={run} className="screen" ref={formRef} id="paste">
+        <h2>Paste your own</h2>
         <label>
           <b>1. The flagged essay</b>
           <span>Remove the student's name first. Nothing you paste is saved.</span>
-          <textarea value={essay} onChange={(e) => setEssay(e.target.value)} rows={9} required />
+          <textarea ref={firstBox} value={essay} onChange={(e) => setEssay(e.target.value)} rows={7} required />
         </label>
         <label>
           <b>2. Writing you watched this student do</b>
           <span>In-class work you saw them write, at least 3 paragraphs. Or paste your own writing to test the detectors on you.</span>
-          <textarea value={watched} onChange={(e) => setWatched(e.target.value)} rows={9} required />
+          <textarea value={watched} onChange={(e) => setWatched(e.target.value)} rows={7} required />
         </label>
         <label>
           <b>3. The assignment prompt</b>
           <span>Claude writes a machine essay on the same prompt, as a control.</span>
           <input value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={1000} />
         </label>
-        <button disabled={busy}>{busy ? `Working, ${seconds}s. Detectors can take a few minutes to wake.` : "Test the detectors"}</button>
+        <button className="go" disabled={busy}>{busy ? `Working, ${seconds}s` : "Test the detectors"}</button>
+        {busy && <p className="detail" role="status">Detectors can take a few minutes to wake.</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </form>
 
@@ -111,6 +260,21 @@ export default function Page() {
               <>
                 <p className={`verdict ${result.verdict?.kind}`}>{result.verdict?.line}</p>
                 <p className="detail">{result.verdict?.detail}</p>
+              </>
+            ) : (
+              <p className="off-box">{result.detectors.connected ? "" : result.detectors.why} No scores are shown, because none were measured.</p>
+            )}
+            {liveSheets && (
+              <Sheets
+                sheets={liveSheets}
+                detectors={det ? det.list.map((d) => d.name) : []}
+                threshold={det?.threshold ?? 0.5}
+                faceUp
+                label="Your three texts"
+              />
+            )}
+            {det && (
+              <>
                 <table>
                   <thead>
                     <tr>
@@ -141,11 +305,9 @@ export default function Page() {
                 <p className="detail">
                   This is a test of these three detectors on this student's paragraphs. It is not a general accuracy figure and it is not a finding about the student.
                   A Stanford study found detectors flagged more than half of essays by non-native English writers:{" "}
-                  <a href="https://hai.stanford.edu/news/ai-detectors-biased-against-non-native-english-writers">Liang et al. 2023</a>.
+                  <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>.
                 </p>
               </>
-            ) : (
-              <p className="off-box">{result.detectors.connected ? "" : result.detectors.why} No scores are shown, because none were measured.</p>
             )}
           </section>
 
@@ -162,10 +324,10 @@ export default function Page() {
             </ul>
           </section>
 
-          <section className="sheet">
+          <section className="plan">
             <div className="screen bar">
               <h2>The one-page plan</h2>
-              <button type="button" onClick={() => window.print()}>Print</button>
+              <button type="button" className="go" onClick={() => window.print()}>Print</button>
             </div>
             <div className="half">
               <h3>Teacher sheet: questions to ask, with room for the answers</h3>
@@ -176,7 +338,7 @@ export default function Page() {
                 </li>
                 {qs?.kept.map((q, i) => (
                   <li key={i}>
-                    <blockquote>“{q.quote}”</blockquote>
+                    <blockquote><mark>“{q.quote}”</mark></blockquote>
                     <p>{q.question}</p>
                     <div className="lines" />
                   </li>
@@ -205,6 +367,24 @@ export default function Page() {
           </section>
         </>
       )}
+
+      <details className="screen about">
+        <summary>The three detectors, the rules and the limits</summary>
+        <ul>
+          {sample.detectors.map((d) => (
+            <li key={d.id}>
+              <b>{d.name}</b>{" "}
+              <a href={`https://huggingface.co/${d.id}`} target="_blank" rel="noopener noreferrer">{d.id}</a>. License: {d.license}. {d.warning}
+            </li>
+          ))}
+        </ul>
+        <p>A paragraph is flagged at a machine score of {sample.threshold} or more. Paragraphs under 30 words are left out, because detectors are least reliable on short text.</p>
+        <p>A detector counts as able to tell when it flags the machine essay at a rate at least {CLOSE_GAP * 100} points above the watched writing. That rule is this page's own choice. It is not from a paper.</p>
+        <p>
+          A Stanford study found detectors flagged more than half of essays by non-native English writers:{" "}
+          <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>. The sample texts on this page come from that study's public data (MIT license).
+        </p>
+      </details>
       <footer className="screen">Ask First stores nothing and has no accounts. It never says guilty or not guilty.</footer>
     </main>
   );
