@@ -16,12 +16,15 @@ This file describes only what runs today.
 - **Ask First's own check.** A paragraph counts as flagged by Ask First only when GPTHero, Desklib and TMR all flag it (`agreeScores` in `lib/core.ts`).
 - **Two essay tests.** `spike/claims.py` works out every number the page claims (`spike/out/bench.txt`).
   - I compared 213 rules from nine open detectors on 658 essays from Liang et al. 2023 and picked one. It gets 609 right. The best single detector gets 581. It wrongly flags 39 of 306 real essays instead of 74, and misses 10 of 352 machine essays instead of 3.
-  - Then I ran it once on 1,028 essays it had never seen, from [GEDE](https://github.com/lukasgehring/Assessing-LLM-Text-Detection-in-Educational-Contexts). It gets 1,027 right: it catches all 514 by GPT-4o mini and Llama 3.3, and wrongly flags 1 of 514 real student essays. The best single detector wrongly flags 33 while catching all 514. I keep only the scores in this repo, not the essays.
-  - Limits: whole essays, not paragraphs. Both sets are public, so a detector may have seen some of them in training. No paid detector was tested.
+  - It also flags 90 of the 91 real essays in that set that GPT-4 had polished, so it cannot tell a polished essay from a machine one.
+  - Then I ran it on 1,028 essays from [GEDE](https://github.com/lukasgehring/Assessing-LLM-Text-Detection-in-Educational-Contexts) (CC BY-NC-SA 4.0; only scores are in this repo, not the essays). It catches all 514 by GPT-4o mini and Llama 3.3, and wrongly flags 1 of 514 real student essays. The best single detector wrongly flags 33. This set is easy: Desklib alone, at a stricter cutoff picked afterwards, gets all of them right. GEDE also draws on 402 argument essays that need their own download, and I did not score those.
+  - The page scores paragraphs, so `spike/paragraphs.py` tests the same rule on paragraphs. The plan was committed before the run (`63755d9`). It cuts the 658 essays the way the page does and changes nothing. Ask First wrongly flags 79 of 713 real paragraphs and catches 496 of 515 machine ones. GPTHero alone wrongly flags 162 of the same 713. The 53 paragraphs GPTHero refuses as too short are not counted. These are the essays the rule was chosen on, so this is not a test on new writing.
+  - Limits: the sets are public, so a detector may have seen some of them in training. No paid detector was tested.
 - **A recorded run on public essays.** `spike/run.py --public` scores real essays by English learners and a GPT-3.5 essay from Liang et al. 2023 (`spike/data/all_data.json`, MIT). The output of the last run is in `spike/out/public.txt` and in `docs/PROOF.md`.
 - **A detector host.** `spike/server.py` serves the same six detectors over HTTP (`POST /score`).
 - **The first screen.** Real paragraphs from the recorded run, face down on a scale at the scores four of the detectors gave them. Drag the bar and let go, or press "See who wrote them", and the slips turn over: the big line counts how many of the paragraphs called machine-written were written by people. Every count is worked out from the recorded scores.
-- **Your own texts.** Below that, a teacher pastes the flagged essay, writing they watched the student do, and the assignment prompt. It shows a table of flagged counts per detector, one plain result line built from those counts, a list of what was left out, and a one-page print plan.
+- **Your own texts.** Below that, a teacher pastes the flagged essay, writing they watched the student do, and the assignment prompt. It opens with how often the detectors flagged the writing the teacher watched, then shows a table of flagged counts per detector, a list of what was left out, and a one-page print plan.
+- **Messy pastes.** Lines broken by a PDF are joined again, a name or a class at the top is left out, and a long essay goes to the detectors 50 paragraphs at a time. Text that is not English, or the same text in both boxes, gets no score and a reason.
 - **The quote check.** Every question must quote a sentence that is in the essay word for word, or code drops it and lists it on screen. Questions about files or timestamps, and questions that accuse, are dropped too.
 
 ## What it depends on, and what is not done
@@ -49,4 +52,4 @@ DETECTOR_URL=http://localhost:7860 npm run dev
 
 ## What it never does
 
-It never says guilty or not guilty, never grades an answer, and stores nothing. The result line is about the detectors, not the student.
+It never says guilty or not guilty, never grades an answer, and stores nothing. The text you paste does go to the detector host on Hugging Face and to Anthropic, and the form says so. The result line is about the detectors, not the student.

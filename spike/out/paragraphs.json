@@ -1,0 +1,141 @@
+{
+ "source": "Liang et al. 2023, cut by lib/core.ts splitParagraphs",
+ "threshold": 0.5,
+ "pieces": 1281,
+ "essays": 657,
+ "detectors": [
+  {
+   "id": "ask-first",
+   "name": "Ask First",
+   "human": {
+    "flagged": 79,
+    "total": 713,
+    "refused": 21
+   },
+   "machine": {
+    "flagged": 496,
+    "total": 515,
+    "refused": 32
+   },
+   "learners": {
+    "flagged": 16,
+    "total": 91,
+    "refused": 0
+   }
+  },
+  {
+   "id": "openai-community/roberta-base-openai-detector",
+   "name": "OpenAI GPT-2 detector (2019)",
+   "human": {
+    "flagged": 125,
+    "total": 734,
+    "refused": 0
+   },
+   "machine": {
+    "flagged": 178,
+    "total": 547,
+    "refused": 0
+   },
+   "learners": {
+    "flagged": 53,
+    "total": 91,
+    "refused": 0
+   }
+  },
+  {
+   "id": "Hello-SimpleAI/chatgpt-detector-roberta",
+   "name": "HC3 ChatGPT detector (2023)",
+   "human": {
+    "flagged": 111,
+    "total": 734,
+    "refused": 0
+   },
+   "machine": {
+    "flagged": 206,
+    "total": 547,
+    "refused": 0
+   },
+   "learners": {
+    "flagged": 39,
+    "total": 91,
+    "refused": 0
+   }
+  },
+  {
+   "id": "fakespot-ai/roberta-base-ai-text-detection-v1",
+   "name": "Fakespot AI text detector (2025)",
+   "human": {
+    "flagged": 492,
+    "total": 734,
+    "refused": 0
+   },
+   "machine": {
+    "flagged": 545,
+    "total": 547,
+    "refused": 0
+   },
+   "learners": {
+    "flagged": 63,
+    "total": 91,
+    "refused": 0
+   }
+  },
+  {
+   "id": "Oxidane/tmr-ai-text-detector",
+   "name": "TMR AI text detector (2026)",
+   "human": {
+    "flagged": 517,
+    "total": 734,
+    "refused": 0
+   },
+   "machine": {
+    "flagged": 547,
+    "total": 547,
+    "refused": 0
+   },
+   "learners": {
+    "flagged": 78,
+    "total": 91,
+    "refused": 0
+   }
+  },
+  {
+   "id": "desklib/ai-text-detector-v1.01",
+   "name": "Desklib AI text detector (2025)",
+   "human": {
+    "flagged": 290,
+    "total": 734,
+    "refused": 0
+   },
+   "machine": {
+    "flagged": 536,
+    "total": 547,
+    "refused": 0
+   },
+   "learners": {
+    "flagged": 49,
+    "total": 91,
+    "refused": 0
+   }
+  },
+  {
+   "id": "blueturboguy07/gpthero",
+   "name": "GPTHero (2026)",
+   "human": {
+    "flagged": 162,
+    "total": 713,
+    "refused": 21
+   },
+   "machine": {
+    "flagged": 504,
+    "total": 515,
+    "refused": 32
+   },
+   "learners": {
+    "flagged": 23,
+    "total": 91,
+    "refused": 0
+   }
+  }
+ ]
+}

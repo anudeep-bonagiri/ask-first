@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import sample from "@/lib/sample.json";
 import bench from "@/spike/out/bench.json";
+import single from "@/spike/out/paragraphs.json";
 import { AGREE, cannotTell, CLOSE_GAP } from "@/lib/core";
 import questions from "@/lib/questions.json";
 import { Machine, refusalNotes, type Slip, type Lane } from "./Machine";
@@ -27,6 +28,8 @@ type Status = { claudeKey: boolean; detectorHost: string };
 const count = (c: Count) => `${c.flagged} of ${c.total}`;
 // Our rule first, then the detectors on their own, best first. Worked out by spike/claims.py.
 const [us] = bench.detectors;
+const [one] = single.detectors; // the same rule on single paragraphs, spike/paragraphs.py
+const oneGpthero = single.detectors.find((d) => d.id === "blueturboguy07/gpthero")!;
 const n = (x: number) => x.toLocaleString("en-US");
 const ours = bench.detectors.filter((d) => AGREE.includes(d.id));
 const PASTE = "Paste your own essay";
@@ -257,7 +260,7 @@ export default function Page() {
                   <tbody>
                     {det.askFirst && (
                       <tr className="us">
-                        <th>Ask First<small>Flagged only when GPTHero, Desklib and TMR all agree.</small></th>
+                        <th>Ask First<small>Flagged only when GPTHero, Desklib and TMR all agree. In our test it still wrongly flagged {one.human.flagged} of {one.human.total} real paragraphs.</small></th>
                         <td><strong>{count(det.askFirst.essay)}</strong></td>
                         <td><strong>{count(det.askFirst.watched)}</strong></td>
                         <td>{det.askFirst.control ? <strong>{count(det.askFirst.control)}</strong> : <em>no essay</em>}</td>
@@ -367,7 +370,10 @@ export default function Page() {
           <h2>It still wrongly flags {us.human.flagged} of {us.human.total} real essays</h2>
           <p>
             That is why you ask first. It flags an essay only when three detectors agree. On its own, each of those three wrongly flagged between{" "}
-            {Math.min(...ours.map((d) => d.human.flagged))} and {Math.max(...ours.map((d) => d.human.flagged))}. I did not test paid detectors.
+            {Math.min(...ours.map((d) => d.human.flagged))} and {Math.max(...ours.map((d) => d.human.flagged))}.
+          </p>
+          <p>
+            On single paragraphs, which is what this page scores, it wrongly flags {one.human.flagged} of {one.human.total} real ones and catches {one.machine.flagged} of {one.machine.total} machine ones.
           </p>
           <table>
             <thead>
@@ -470,7 +476,10 @@ export default function Page() {
             GEDE also draws on 402 argument essays that need their own download. I did not score those.
           </p>
           <p>
-            These are whole essays at a cutoff of {bench.threshold}. They are public, so a detector may have seen some of them in training.
+            For the paragraph test I cut the first set the way this page cuts your text and changed nothing in the rule. The {one.human.refused + one.machine.refused} paragraphs GPTHero refused as too short are not counted. On the same real paragraphs GPTHero alone wrongly flags {oneGpthero.human.flagged}. These are the essays the rule was chosen on, so it is not a test on new writing.
+          </p>
+          <p>
+            The cutoff is {bench.threshold} everywhere. I did not test paid detectors. All of these essays are public, so a detector may have seen some of them in training.
           </p>
         </details>
         <footer className="screen">Ask First stores nothing and has no accounts. It never says guilty or not guilty.</footer>
