@@ -187,7 +187,7 @@ export default function Page() {
         start={sample.threshold}
         initialUp={faceUp}
         title={<h1>For teachers: test the detector before you accuse.</h1>}
-        hint="Each slip is a real paragraph. Drag the bar, then let go."
+        hint="Four AI detectors scored these paragraphs. People wrote some of them."
         action="See who wrote them"
         caption="Recorded sample"
         onNext={{ label: PASTE, go: toPaste }}
@@ -237,7 +237,7 @@ export default function Page() {
                 lanes={chart.map((d) => ({ name: d.name }))}
                 start={det.threshold}
                 title={<h3>Move the bar on these texts</h3>}
-                hint="Each slip is one of the paragraphs. Drag the bar, then let go."
+                hint="Each slip is one of the paragraphs, at the score it got."
                 action="Turn the slips over"
               />
             )}
