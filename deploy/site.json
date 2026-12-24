@@ -1,0 +1,7 @@
+{
+  "path": "/hackathon/slay-hacks",
+  "kind": "next",
+  "copy": {
+    "docs/PROOF.md": "docs/PROOF.md"
+  }
+}
