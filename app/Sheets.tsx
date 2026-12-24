@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
+import { countFlags } from "@/lib/core";
 
 // One sheet of ruled paper per text. Every paragraph is drawn as a block of ink lines whose
-// length is its real word count. Three margin squares per paragraph, one per detector,
+// length is its real word count. Four margin squares per paragraph, one per detector,
 // filled when that detector's machine score is at or above the threshold.
 
 export type SheetData = {
@@ -10,7 +11,7 @@ export type SheetData = {
   name: string; // shown when the name is face up
   note: string; // one short line under the name
   paragraphs: string[];
-  scores: number[][] | null; // [detector][paragraph], null when nothing was measured
+  scores: (number | null)[][] | null; // [detector][paragraph]. null inside a row: that detector refused the paragraph
   missing?: string; // why there is no text on this sheet
 };
 
@@ -18,8 +19,8 @@ const W = 105;
 const H = 250;
 const TOP = 13;
 const BOTTOM = 243;
-const MARGIN = 26.5;
-const LEFT = 30.5;
+const MARGIN = 34;
+const LEFT = 38;
 const RIGHT = 99;
 const GAP = 2; // blank ruled lines between paragraphs
 
@@ -35,7 +36,7 @@ function layout(sheets: SheetData[]) {
 }
 
 export const flaggedTotal = (s: SheetData, threshold: number) =>
-  s.scores ? { flagged: s.scores.flat().filter((x) => x >= threshold).length, total: s.scores.flat().length } : null;
+  s.scores ? countFlags(s.scores.flat(), threshold) : null;
 
 export function Sheets({
   sheets,
@@ -66,7 +67,7 @@ export function Sheets({
             <i className="box on" aria-hidden="true" />
             <span className="sr">A yellow square</span> = one detector called this paragraph machine-written.
           </p>
-          <ol className="key" aria-label="The three squares, left to right">
+          <ol className="key" aria-label="The four squares, left to right">
             {detectors.map((d, i) => (
               <li key={d}>
                 <b>{i + 1}</b> {d}
@@ -114,7 +115,7 @@ export function Sheets({
                         return <line className="ink" key={l} x1={x1} x2={x2} y1={ly} y2={ly} strokeWidth={Math.min(1.15, pitch * 0.42)} />;
                       })}
                       {s.scores?.map((row, d) => (
-                        <rect className={row[b.pi] >= threshold ? "sq on" : "sq"} key={d} x={2.4 + d * 7.5} y={b.top - pitch * 0.9 - 0.4} width="6" height="6" />
+                        <rect className={row[b.pi] === null ? "sq none" : row[b.pi]! >= threshold ? "sq on" : "sq"} key={d} x={2.4 + d * 7.5} y={b.top - pitch * 0.9 - 0.4} width="6" height="6" />
                       ))}
                     </g>
                   ))}
@@ -190,9 +191,9 @@ export function Sheets({
               <ul className="scores">
                 {sheets[shown.sheet].scores!.map((row, d) => (
                   <li key={d}>
-                    <i className={row[shown.para] >= threshold ? "box on" : "box"} />
+                    <i className={row[shown.para] === null ? "box none" : row[shown.para]! >= threshold ? "box on" : "box"} />
                     <span>{detectors[d]}</span>
-                    <b>{row[shown.para].toFixed(2)}</b>
+                    <b>{row[shown.para]?.toFixed(2) ?? "too short"}</b>
                   </li>
                 ))}
               </ul>

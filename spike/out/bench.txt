@@ -1,0 +1,5 @@
+OpenAI GPT-2 detector (2019): machine essays caught 89 of 352; real essays flagged 57 of 306; real English-learner essays flagged 53 of 91; AUC 0.571; refused 0
+HC3 ChatGPT detector (2023): machine essays caught 131 of 352; real essays flagged 49 of 306; real English-learner essays flagged 39 of 91; AUC 0.692; refused 0
+Fakespot AI text detector (2025): machine essays caught 352 of 352; real essays flagged 228 of 306; real English-learner essays flagged 63 of 91; AUC 0.97; refused 0
+GPTHero (2026): machine essays caught 349 of 352; real essays flagged 74 of 306; real English-learner essays flagged 20 of 91; AUC 0.98; refused 0
+749 essays in 481 s

@@ -7,7 +7,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from detectors import DETECTORS, THRESHOLD, Loaded
+from detectors import ALL, THRESHOLD, Loaded
 
 MAX_PARAGRAPHS = 60
 MAX_CHARS = 6000
@@ -25,7 +25,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/health":
-            return self.send(200, {"ok": True, "detectors": [d["id"] for d in DETECTORS]})
+            return self.send(200, {"ok": True, "detectors": [d["id"] for d in ALL]})
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
@@ -48,7 +48,7 @@ class Handler(BaseHTTPRequestHandler):
                 "seconds": round(time.time() - t0, 2),
                 "detectors": [
                     {k: d[k] for k in ("id", "name", "license", "warning")} | {"scores": scores[d["id"]]}
-                    for d in DETECTORS
+                    for d in ALL
                 ],
             },
         )

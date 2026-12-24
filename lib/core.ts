@@ -38,8 +38,10 @@ export function splitParagraphs(text: string): Split {
 
 export type Count = { flagged: number; total: number };
 
-export function countFlags(scores: number[], threshold: number): Count {
-  return { flagged: scores.filter((s) => s >= threshold).length, total: scores.length };
+/** A null score means the detector refused the paragraph (GPTHero needs 250 characters). It is left out, never counted as unflagged. */
+export function countFlags(scores: (number | null)[], threshold: number): Count {
+  const given = scores.filter((s): s is number => s !== null);
+  return { flagged: given.filter((s) => s >= threshold).length, total: given.length };
 }
 
 export type DetectorRow = { name: string; essay: Count; watched: Count; control: Count | null };
@@ -62,6 +64,10 @@ export function resultLine(rows: DetectorRow[]): Verdict {
       detail: `Paste at least ${MIN_WATCHED} paragraphs of ${MIN_WORDS} words or more that you saw the student write.`,
     };
   }
+  // A detector that scored too few paragraphs says nothing either way, so it is named and left out.
+  const thin = rows.filter((r) => r.watched.total < MIN_WATCHED || (r.control !== null && r.control.total === 0));
+  const left = thin.length && thin.length < rows.length ? ` Left out, too few paragraphs long enough to score: ${thin.map((r) => r.name).join(", ")}.` : "";
+  if (left) rows = rows.filter((r) => !thin.includes(r));
   const worst = rows.reduce((a, b) => (rate(b.watched) > rate(a.watched) ? b : a));
   const watchedFact = `On writing you watched this student do, ${worst.name} flagged ${worst.watched.flagged} of ${worst.watched.total} paragraphs.`;
   if (rows.some((r) => !r.control || r.control.total === 0)) {
@@ -72,7 +78,7 @@ export function resultLine(rows: DetectorRow[]): Verdict {
     };
   }
   const cannot = cannotTell(rows);
-  const detail = `${watchedFact} A detector counts as able to tell when it flags the machine essay at a rate at least ${CLOSE_GAP * 100} points above the student's watched writing.`;
+  const detail = `${watchedFact} A detector counts as able to tell when it flags the machine essay at a rate at least ${CLOSE_GAP * 100} points above the student's watched writing.${left}`;
   if (cannot.length === rows.length)
     return { kind: "cannot", line: "These detectors cannot tell this student from a machine.", detail };
   if (cannot.length === 0)

@@ -1,8 +1,9 @@
 Some weights of the model checkpoint at openai-community/roberta-base-openai-detector were not used when initializing RobertaForSequenceClassification: ['roberta.pooler.dense.bias', 'roberta.pooler.dense.weight']
 - This IS expected if you are initializing RobertaForSequenceClassification from the checkpoint of a model trained on another task or with another architecture (e.g. initializing a BertForSequenceClassification model from a BertForPreTraining model).
 - This IS NOT expected if you are initializing RobertaForSequenceClassification from the checkpoint of a model that you expect to be exactly identical (initializing a BertForSequenceClassification model from a BertForSequenceClassification model).
+Compiling the model with `torch.compile` and using a `torch.cpu` device is not supported. Falling back to non-compiled mode.
 Claude control essay: skipped, --public run. Needs ANTHROPIC_API_KEY.
-Loaded 3 detectors in 76.3s: {'openai-community/roberta-base-openai-detector': 18.03, 'Hello-SimpleAI/chatgpt-detector-roberta': 22.98, 'fakespot-ai/roberta-base-ai-text-detection-v1': 32.38}
+Loaded 3 detectors, GPTHero after them, in 77.9s: {'openai-community/roberta-base-openai-detector': 9.34, 'Hello-SimpleAI/chatgpt-detector-roberta': 10.4, 'fakespot-ai/roberta-base-ai-text-detection-v1': 16.69, 'blueturboguy07/gpthero': 38.62}
 
 A paragraph is flagged when the machine score is 0.5 or more. Paragraphs under 30 words are left out.
 
@@ -33,7 +34,16 @@ Fakespot AI text detector (2025)  [fakespot-ai/roberta-base-ai-text-detection-v1
   flagged 5 of 5  Machine: 1 GPT-3.5 college essay (first in file with 5+ paragraphs)
       0.99 1.00 1.00 1.00 1.00
 
-Timing: 19 paragraphs x 3 detectors. First pass 9.6s, second pass 2.0s. Vercel limit is 300s.
+GPTHero (2026)  [blueturboguy07/gpthero]  license: MIT
+  score range over 18 paragraphs: 0.0050 to 0.9950; largest change between two runs: 0.0000
+  flagged 3 of 8  Human: 8 real TOEFL essays, 8 English learners (first 8 in file)
+      0.66 0.01 0.18 0.84 0.05 0.77 0.07 0.05
+  flagged 3 of 6  Human: 1 real college essay, cut into pieces (first in file)
+      0.61 0.25 0.06 0.66 0.17 0.50
+  flagged 4 of 4  Machine: 1 GPT-3.5 college essay (first in file with 5+ paragraphs)
+      0.55 0.98 0.99 short 0.99
 
-Kill checks passed: 3 detectors loaded, scores differ by paragraph, same scores on a second run, warm run under 300s.
+Timing: 19 paragraphs x 4 detectors. First pass 17.1s, second pass 12.1s. Vercel limit is 300s.
+
+Kill checks passed: 4 detectors loaded, scores differ by paragraph, same scores on a second run, warm run under 300s.
 This says nothing yet about a hosted run. Laptop-class hardware only.

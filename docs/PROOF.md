@@ -53,3 +53,15 @@ mini: temp folder deleted and checked, nothing left on macmini
 [notice] A new release of pip is available: 26.2.2 -> 26.3.1
 [notice] To update, run: /private/tmp/hackmini.U4MXDn/p/spike/.venv/bin/python3.15 -m pip install --upgrade pip
 ```
+
+## 2026-12-24 00:23 PASS command: `node scripts/live.mjs`
+Commit: b961b05
+Exit 0 in 10 s
+```
+[
+  'OpenAI GPT-2 detector (2019)',
+  'HC3 ChatGPT detector (2023)',
+  'Fakespot AI text detector (2025)',
+  'GPTHero (2026)'
+] secs 9.476 hardware cpu 9.14 worst diff 0.0050 same refusals true
+```

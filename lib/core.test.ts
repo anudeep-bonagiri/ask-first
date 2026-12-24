@@ -21,6 +21,7 @@ test("cuts one long block with no line breaks into pieces at sentence ends", () 
 test("counts flags at the threshold", () => {
   assert.deepEqual(countFlags([0.5, 0.49, 0.99, 0.01], 0.5), { flagged: 2, total: 4 });
   assert.deepEqual(countFlags([], 0.5), { flagged: 0, total: 0 });
+  assert.deepEqual(countFlags([null, 0.9, null, 0.1], 0.5), { flagged: 1, total: 2 });
 });
 
 const row = (name: string, w: [number, number], c: [number, number] | null): DetectorRow => ({
@@ -113,4 +114,10 @@ test("parseJsonArray finds the array inside a chatty reply", () => {
   assert.deepEqual(parseJsonArray('Here you go:\n```json\n[{"quote":"a","question":"b"}]\n```'), [{ quote: "a", question: "b" }]);
   assert.equal(parseJsonArray("no json"), null);
   assert.equal(parseJsonArray("[broken"), null);
+});
+
+test("result line: a detector that refused most paragraphs is named and left out, not counted as fooled or right", () => {
+  const v = resultLine([row("A", [0, 8], [6, 6]), row("Picky", [0, 1], [2, 2]), row("None", [3, 8], [0, 0])]);
+  assert.equal(v.kind, "can");
+  assert.match(v.detail, /Left out, too few paragraphs long enough to score: Picky, None\./);
 });

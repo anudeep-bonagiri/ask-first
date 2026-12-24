@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import sample from "@/lib/sample.json";
+import bench from "@/spike/out/bench.json";
 import { cannotTell, CLOSE_GAP } from "@/lib/core";
 import { Sheets, flaggedTotal, type SheetData } from "./Sheets";
 
 type Count = { flagged: number; total: number };
 type Row = { name: string; essay: Count; watched: Count; control: Count | null };
-type Det = { id: string; name: string; license: string; warning: string; essay: number[]; watched: number[]; control: number[] };
+type Det = { id: string; name: string; license: string; warning: string; essay: (number | null)[]; watched: (number | null)[]; control: (number | null)[] };
 type Result = {
   model: string;
   toolsQuestion: string;
@@ -22,13 +23,15 @@ type Result = {
 type Status = { claudeKey: boolean; detectorHost: string };
 
 const count = (c: Count | null) => (c ? `${c.flagged} of ${c.total}` : "not connected");
+// The detector that best separates real essays from machine essays in our recorded run.
+const best = bench.detectors.reduce((a, b) => (b.auc > a.auc ? b : a));
 const LIANG = "https://hai.stanford.edu/news/ai-detectors-biased-against-non-native-english-writers";
 
-function Dots({ scores, threshold }: { scores: number[]; threshold: number }) {
+function Dots({ scores, threshold }: { scores: (number | null)[]; threshold: number }) {
   return (
     <span className="dots" aria-hidden>
       {scores.map((s, i) => (
-        <i key={i} className={s >= threshold ? "box on" : "box"} title={`Paragraph ${i + 1}: machine score ${s.toFixed(2)}`} />
+        <i key={i} className={s === null ? "box none" : s >= threshold ? "box on" : "box"} title={`Paragraph ${i + 1}: ${s === null ? "too short for this detector" : `machine score ${s.toFixed(2)}`}`} />
       ))}
     </span>
   );
@@ -54,7 +57,7 @@ const sampleDetectors = sample.detectors.map((d) => d.name);
 const HUMAN: ("learners" | "college")[] = ["learners", "college"];
 const humanPieces = HUMAN.reduce((n, k) => n + sample.paragraphs[k].length, 0);
 const humanFlagged = HUMAN.reduce(
-  (n, k) => n + sample.paragraphs[k].filter((_, i) => sample.detectors.some((d) => d[k].scores[i] >= sample.threshold)).length,
+  (n, k) => n + sample.paragraphs[k].filter((_, i) => sample.detectors.some((d) => (d[k].scores[i] ?? 0) >= sample.threshold)).length,
   0,
 );
 const sampleCannot = (human: "learners" | "college") =>
@@ -79,7 +82,7 @@ function SampleFinding({ picked }: { picked: number | null }) {
         {picked !== null && (SAMPLE_ORDER[picked] === "machine" ? "You picked the machine essay. " : `You picked ${SAMPLE_NAMES[SAMPLE_ORDER[picked]].plain}. A person wrote it. `)}
         {told("learners")} {told("college")} A detector counts as able to tell when it flags the machine essay at a rate at least {CLOSE_GAP * 100} points above the human text.
       </p>
-      <p className="detail">Tap any paragraph on a sheet to read it with its three scores.</p>
+      <p className="detail">Tap any paragraph on a sheet to read it with its four scores.</p>
     </div>
   );
 }
@@ -159,9 +162,9 @@ export default function Page() {
           <p className="mark">Ask First</p>
           <h1>Test the detector before you question the student.</h1>
           <p className="found">
-            In our recorded run, at least one of three open detectors called {humanFlagged} of {humanPieces} pieces of real people's writing machine-written.
+            In our recorded run, at least one of four open detectors called {humanFlagged} of {humanPieces} pieces of real people's writing machine-written.
           </p>
-          <p className="lede">Paste the flagged essay and something the same student wrote while you watched. Three open detectors mark every paragraph of both, and of a machine essay on the same prompt.</p>
+          <p className="lede">Paste the flagged essay and something the same student wrote while you watched. Four open detectors mark every paragraph of both, and of a machine essay on the same prompt.</p>
           <p className="actions">
             <button type="button" className={scoringOff ? "go quiet" : "go"} onClick={toPaste}>
               Paste your own
@@ -326,7 +329,7 @@ export default function Page() {
                   {!result.control.connected && ` Control essay: ${result.control.why}`}
                 </p>
                 <p className="detail">
-                  This is a test of these three detectors on this student's paragraphs. It is not a general accuracy figure and it is not a finding about the student.
+                  This is a test of these four detectors on this student's paragraphs. It is not a general accuracy figure and it is not a finding about the student.
                   A Stanford study found detectors flagged more than half of essays by non-native English writers:{" "}
                   <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>.
                 </p>
@@ -379,7 +382,7 @@ export default function Page() {
               {qs && qs.kept.length > 0 && <ul>{qs.kept.map((q, i) => <li key={i}>“{q.quote}”</li>)}</ul>}
               {det && (
                 <p>
-                  Three open AI detectors were tested on writing you did in class.
+                  Four open AI detectors were tested on writing you did in class.
                   {det.rows.map((r) => ` ${r.name} flagged ${count(r.watched)} of those paragraphs.`).join("")}
                 </p>
               )}
@@ -391,16 +394,38 @@ export default function Page() {
         </>
       )}
 
+      <section className="screen bench" id="bench">
+        <h2>The best detector we tested still flags real students</h2>
+        <p>
+          We ran all four on {bench.essays} public essays. {best.name} came out ahead: it caught {best.machine.flagged} of {best.machine.total} machine essays
+          and separated the two groups best. It also flagged {best.learners.flagged} of {best.learners.total} real essays by English learners. That is why you ask first.
+        </p>
+        <table>
+          <thead>
+            <tr><th>Detector</th><th>Machine essays caught</th><th>Real essays wrongly flagged</th><th>English learners wrongly flagged</th></tr>
+          </thead>
+          <tbody>
+            {bench.detectors.map((d) => (
+              <tr key={d.id}><th scope="row">{d.name}</th><td>{count(d.machine)}</td><td>{count(d.human)}</td><td>{count(d.learners)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="detail">
+          Whole essays from Liang et al. 2023, cutoff {bench.threshold}. The machine essays were written by GPT-3.5, so this says nothing about newer models.
+          English learners are part of the real essays. The {bench.essays - best.machine.total - best.human.total} real essays that GPT-4 polished are left out of both groups. We did not test paid detectors.
+        </p>
+      </section>
       <details className="screen about">
-        <summary>The three detectors, the rules and the limits</summary>
+        <summary>The four detectors, the rules and the limits</summary>
         <ul>
           {sample.detectors.map((d) => (
             <li key={d.id}>
               <b>{d.name}</b>{" "}
-              <a href={`https://huggingface.co/${d.id}`} target="_blank" rel="noopener noreferrer">{d.id}</a>. License: {d.license}. {d.warning}
+              <a href={d.name.startsWith("GPTHero") ? `https://github.com/${d.id}` : `https://huggingface.co/${d.id}`} target="_blank" rel="noopener noreferrer">{d.id}</a>. License: {d.license}. {d.warning}
             </li>
           ))}
         </ul>
+        <p>GPTHero is an open detector released in December 2026. It runs the open Vanguard model plus nine writing-style counts. Its code is used here unchanged, under its MIT license. It refuses paragraphs under 250 characters, and those are shown as too short, never as cleared.</p>
         <p>A paragraph is flagged at a machine score of {sample.threshold} or more. Paragraphs under 30 words are left out, because detectors are least reliable on short text.</p>
         <p>A detector counts as able to tell when it flags the machine essay at a rate at least {CLOSE_GAP * 100} points above the watched writing. That rule is this page's own choice. It is not from a paper.</p>
         <p>

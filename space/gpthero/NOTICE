@@ -1,0 +1,2 @@
+The detector part of GPTHero, copied unchanged from https://github.com/blueturboguy07/gpthero at commit 4ea5cc5 (MIT, see LICENSE).
+The model it runs is ShantanuT01/vanguard-ai-text-detector (MIT).

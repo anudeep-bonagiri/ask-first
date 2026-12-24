@@ -9,7 +9,10 @@ app_file: app.py
 pinned: false
 ---
 
-Detector host for Ask First. Three open AI-text detectors score each paragraph.
+Detector host for Ask First. Four open AI-text detectors score each paragraph.
 They are often wrong, which is the point of the project. Never use a score as proof against a student.
+
+One of the four is the detector part of GPTHero (https://github.com/blueturboguy07/gpthero, MIT), copied into `gpthero/` with its license.
+It runs the Vanguard model (ShantanuT01/vanguard-ai-text-detector, MIT). Only the detector is here, not its rewriting tool.
 
 The app does not store or log the text it is sent.

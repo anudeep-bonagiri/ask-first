@@ -1,0 +1,215 @@
+{
+ "source": "Liang et al. 2023, spike/data/all_data.json",
+ "threshold": 0.5,
+ "essays": 749,
+ "detectors": [
+  {
+   "id": "openai-community/roberta-base-openai-detector",
+   "name": "OpenAI GPT-2 detector (2019)",
+   "human": {
+    "flagged": 57,
+    "total": 306
+   },
+   "machine": {
+    "flagged": 89,
+    "total": 352
+   },
+   "learners": {
+    "flagged": 53,
+    "total": 91
+   },
+   "auc": 0.571,
+   "refused": 0,
+   "sets": {
+    "CS224N_gpt3PromptEng_145": {
+     "flagged": 14,
+     "total": 145
+    },
+    "CS224N_gpt3_145": {
+     "flagged": 60,
+     "total": 145
+    },
+    "CS224N_real_145": {
+     "flagged": 3,
+     "total": 145
+    },
+    "CollegeEssay_gpt3PromptEng_31": {
+     "flagged": 0,
+     "total": 31
+    },
+    "CollegeEssay_gpt3_31": {
+     "flagged": 15,
+     "total": 31
+    },
+    "CollegeEssay_real_70": {
+     "flagged": 1,
+     "total": 70
+    },
+    "TOEFL_gpt4polished_91": {
+     "flagged": 4,
+     "total": 91
+    },
+    "TOEFL_real_91": {
+     "flagged": 53,
+     "total": 91
+    }
+   }
+  },
+  {
+   "id": "Hello-SimpleAI/chatgpt-detector-roberta",
+   "name": "HC3 ChatGPT detector (2023)",
+   "human": {
+    "flagged": 49,
+    "total": 306
+   },
+   "machine": {
+    "flagged": 131,
+    "total": 352
+   },
+   "learners": {
+    "flagged": 39,
+    "total": 91
+   },
+   "auc": 0.692,
+   "refused": 0,
+   "sets": {
+    "CS224N_gpt3PromptEng_145": {
+     "flagged": 12,
+     "total": 145
+    },
+    "CS224N_gpt3_145": {
+     "flagged": 90,
+     "total": 145
+    },
+    "CS224N_real_145": {
+     "flagged": 10,
+     "total": 145
+    },
+    "CollegeEssay_gpt3PromptEng_31": {
+     "flagged": 2,
+     "total": 31
+    },
+    "CollegeEssay_gpt3_31": {
+     "flagged": 27,
+     "total": 31
+    },
+    "CollegeEssay_real_70": {
+     "flagged": 0,
+     "total": 70
+    },
+    "TOEFL_gpt4polished_91": {
+     "flagged": 16,
+     "total": 91
+    },
+    "TOEFL_real_91": {
+     "flagged": 39,
+     "total": 91
+    }
+   }
+  },
+  {
+   "id": "fakespot-ai/roberta-base-ai-text-detection-v1",
+   "name": "Fakespot AI text detector (2025)",
+   "human": {
+    "flagged": 228,
+    "total": 306
+   },
+   "machine": {
+    "flagged": 352,
+    "total": 352
+   },
+   "learners": {
+    "flagged": 63,
+    "total": 91
+   },
+   "auc": 0.97,
+   "refused": 0,
+   "sets": {
+    "CS224N_gpt3PromptEng_145": {
+     "flagged": 145,
+     "total": 145
+    },
+    "CS224N_gpt3_145": {
+     "flagged": 145,
+     "total": 145
+    },
+    "CS224N_real_145": {
+     "flagged": 145,
+     "total": 145
+    },
+    "CollegeEssay_gpt3PromptEng_31": {
+     "flagged": 31,
+     "total": 31
+    },
+    "CollegeEssay_gpt3_31": {
+     "flagged": 31,
+     "total": 31
+    },
+    "CollegeEssay_real_70": {
+     "flagged": 20,
+     "total": 70
+    },
+    "TOEFL_gpt4polished_91": {
+     "flagged": 91,
+     "total": 91
+    },
+    "TOEFL_real_91": {
+     "flagged": 63,
+     "total": 91
+    }
+   }
+  },
+  {
+   "id": "blueturboguy07/gpthero",
+   "name": "GPTHero (2026)",
+   "human": {
+    "flagged": 74,
+    "total": 306
+   },
+   "machine": {
+    "flagged": 349,
+    "total": 352
+   },
+   "learners": {
+    "flagged": 20,
+    "total": 91
+   },
+   "auc": 0.98,
+   "refused": 0,
+   "sets": {
+    "CS224N_gpt3PromptEng_145": {
+     "flagged": 144,
+     "total": 145
+    },
+    "CS224N_gpt3_145": {
+     "flagged": 143,
+     "total": 145
+    },
+    "CS224N_real_145": {
+     "flagged": 37,
+     "total": 145
+    },
+    "CollegeEssay_gpt3PromptEng_31": {
+     "flagged": 31,
+     "total": 31
+    },
+    "CollegeEssay_gpt3_31": {
+     "flagged": 31,
+     "total": 31
+    },
+    "CollegeEssay_real_70": {
+     "flagged": 17,
+     "total": 70
+    },
+    "TOEFL_gpt4polished_91": {
+     "flagged": 90,
+     "total": 91
+    },
+    "TOEFL_real_91": {
+     "flagged": 20,
+     "total": 91
+    }
+   }
+  }
+ ]
+}

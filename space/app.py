@@ -12,23 +12,30 @@ except ImportError:  # any other machine
 
 import gradio as gr
 
-from detectors import DETECTORS, THRESHOLD, Loaded
+from detectors import ALL, THRESHOLD, Loaded
 
 MAX_PARAGRAPHS = 60
 MAX_CHARS = 6000
 loaded = Loaded()
+on_gpu = loaded.gpu_copy() if spaces else None
+
+
+def run_gpu(paragraphs):
+    return on_gpu.score(paragraphs)
+
+
 if spaces:
-    for i, (spec, tok, model, ai) in enumerate(loaded.models):
-        loaded.models[i] = (spec, tok, model.to("cuda"), ai)
-    loaded.device = "cuda"
+    run_gpu = spaces.GPU(duration=15)(run_gpu)
 
 
 def run(paragraphs):
-    return loaded.score(paragraphs)
-
-
-if spaces:
-    run = spaces.GPU(duration=15)(run)
+    """GPU first. When the visitor's free GPU time is used up, the same models run on the CPU: slower, same scores."""
+    if spaces:
+        try:
+            return run_gpu(paragraphs), "gpu"
+        except Exception as e:
+            print("GPU not available, using the CPU:", type(e).__name__)  # never the text
+    return loaded.score(paragraphs), "cpu"
 
 
 def score(payload):
@@ -42,20 +49,21 @@ def score(payload):
     if len(ps) > MAX_PARAGRAPHS or any(len(p) > MAX_CHARS for p in ps):
         raise gr.Error(f"At most {MAX_PARAGRAPHS} paragraphs of {MAX_CHARS} characters")
     t0 = time.time()
-    scores = run(ps)
+    scores, hardware = run(ps)
     return {
         "threshold": THRESHOLD,
+        "hardware": hardware,
         "seconds": round(time.time() - t0, 2),
         "detectors": [
             {k: d[k] for k in ("id", "name", "license", "warning")} | {"scores": scores[d["id"]]}
-            for d in DETECTORS
+            for d in ALL
         ],
     }
 
 
 with gr.Blocks(title="Ask First detectors") as demo:
     gr.Markdown(
-        "# Ask First detectors\nScores each paragraph with three open AI-text detectors. "
+        "# Ask First detectors\nScores each paragraph with four open AI-text detectors. "
         "They are often wrong. Never use a score as proof against a student."
     )
     box = gr.Textbox(label="Request", value='{"paragraphs": ["Paste one paragraph here."]}', lines=5)

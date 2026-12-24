@@ -12,8 +12,8 @@ for part, ps in d["paragraphs"].items():
     print(f"{part}: {len(ps)} paragraphs in {got['seconds']} s")
     for det in got["detectors"]:
         rec = next(x for x in d["detectors"] if x["id"] == det["id"])[part]["scores"]
-        assert len(rec) == len(det["scores"])
+        assert [x is None for x in rec] == [x is None for x in det["scores"]], det["id"]
         n += len(rec)
-        worst = max([worst] + [abs(a - b) for a, b in zip(rec, det["scores"])])
+        worst = max([worst] + [abs(a - b) for a, b in zip(rec, det["scores"]) if a is not None and b is not None])
 print(f"compared {n} scores with the recorded run, biggest difference {worst:.4f}")
 sys.exit(0 if n and worst < 0.011 else 1)

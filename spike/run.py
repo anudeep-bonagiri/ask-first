@@ -1,4 +1,4 @@
-"""Spike: score every paragraph of human and machine texts with three open detectors and print the table.
+"""Spike: score every paragraph of human and machine texts with four open detectors and print the table.
 
   python spike/run.py            needs ANTHROPIC_API_KEY, adds a Claude control essay (one API call)
   python spike/run.py --public   no key: public human and machine essays only
@@ -91,12 +91,12 @@ def main():
         print("Claude control essay: skipped, --public run. Needs ANTHROPIC_API_KEY.")
 
     sys.path.insert(0, HERE)
-    from detectors import DETECTORS, THRESHOLD, Loaded
+    from detectors import ALL, THRESHOLD, Loaded
 
     t0 = time.time()
     loaded = Loaded()
     load_s = time.time() - t0
-    print(f"Loaded {len(loaded.models)} detectors in {load_s:.1f}s: {loaded.load_seconds}")
+    print(f"Loaded {len(loaded.models)} detectors, GPTHero after them, in {load_s:.1f}s: {loaded.load_seconds}")
 
     flat = [p for _, ps in texts for p in ps]
     t0 = time.time()
@@ -108,12 +108,15 @@ def main():
 
     problems = []
     print(f"\nA paragraph is flagged when the machine score is {THRESHOLD} or more. Paragraphs under {MIN_WORDS} words are left out.")
-    for d in DETECTORS:
+    for d in ALL:
         s1, s2 = first[d["id"]], second[d["id"]]
-        drift = max(abs(a - b) for a, b in zip(s1, s2))
+        if [x is None for x in s1] != [x is None for x in s2]:
+            problems.append(f"{d['id']} refused different paragraphs on the second run")
+        drift = max(abs(a - b) for a, b in zip(s1, s2) if a is not None and b is not None)
+        given = [x for x in s1 if x is not None]
         print(f"\n{d['name']}  [{d['id']}]  license: {d['license']}")
-        print(f"  score range over {len(s1)} paragraphs: {min(s1):.4f} to {max(s1):.4f}; largest change between two runs: {drift:.4f}")
-        if max(s1) - min(s1) < 0.001:
+        print(f"  score range over {len(given)} paragraphs: {min(given):.4f} to {max(given):.4f}; largest change between two runs: {drift:.4f}")
+        if max(given) - min(given) < 0.001:
             problems.append(f"{d['id']} gave the same score on every paragraph")
         if drift > 0.001:
             problems.append(f"{d['id']} changed between runs by {drift}")
@@ -121,17 +124,17 @@ def main():
         for label, ps in texts:
             s = s1[i : i + len(ps)]
             i += len(ps)
-            flagged = sum(x >= THRESHOLD for x in s)
-            print(f"  flagged {flagged} of {len(ps)}  {label}")
-            print("      " + " ".join(f"{x:.2f}" for x in s))
+            ok = [x for x in s if x is not None]
+            print(f"  flagged {sum(x >= THRESHOLD for x in ok)} of {len(ok)}  {label}")
+            print("      " + " ".join("short" if x is None else f"{x:.2f}" for x in s))
 
-    print(f"\nTiming: {len(flat)} paragraphs x {len(DETECTORS)} detectors. First pass {cold_s:.1f}s, second pass {warm_s:.1f}s. Vercel limit is 300s.")
+    print(f"\nTiming: {len(flat)} paragraphs x {len(ALL)} detectors. First pass {cold_s:.1f}s, second pass {warm_s:.1f}s. Vercel limit is 300s.")
     if warm_s > 300:
         problems.append("warm run is over 300s")
     if problems:
         print("\nKILL CHECK FAILED: " + "; ".join(problems))
         sys.exit(1)
-    print("\nKill checks passed: 3 detectors loaded, scores differ by paragraph, same scores on a second run, warm run under 300s.")
+    print("\nKill checks passed: 4 detectors loaded, scores differ by paragraph, same scores on a second run, warm run under 300s.")
     print("This says nothing yet about a hosted run. Laptop-class hardware only.")
 
 

@@ -1,0 +1,17 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 19529.63it/s]
+[transformers] [1mRobertaForSequenceClassification LOAD REPORT[0m from: openai-community/roberta-base-openai-detector
+Key                         | Status     |  | 
+----------------------------+------------+--+-
+roberta.pooler.dense.weight | UNEXPECTED |  | 
+roberta.pooler.dense.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 37222.62it/s]
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 4256.48it/s]
+Loading weights:   0%|          | 0/174 [00:00<?, ?it/s]Loading weights:  61%|██████▏   | 107/174 [00:00<00:00, 1049.50it/s]Loading weights: 100%|██████████| 174/174 [00:00<00:00, 1521.33it/s]
+learners: 8 paragraphs in 10.01 s
+college: 6 paragraphs in 3.14 s
+machine: 5 paragraphs in 1.25 s
+compared 76 scores with the recorded run, biggest difference 0.0050

@@ -13,9 +13,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "spike"))
 from run import public_texts  # noqa: E402
-from detectors import DETECTORS  # noqa: E402
+from detectors import ALL  # noqa: E402
 
-WARNING = {d["id"]: d["warning"] for d in DETECTORS}
+WARNING = {d["id"]: d["warning"] for d in ALL}
 
 KEYS = ["learners", "college", "machine"]
 texts = public_texts()
@@ -24,15 +24,15 @@ log = open(os.path.join(ROOT, "spike", "out", "public.txt")).read()
 threshold = float(re.search(r"machine score is ([\d.]+) or more", log).group(1))
 detectors = []
 for name, model, license_, body in re.findall(r"\n(.+?)  \[(.+?)\]  license: (.+?)\n((?:  .*\n)+)", log):
-    rows = re.findall(r"  flagged (\d+) of (\d+)  .*\n\s+((?:\d\.\d\d ?)+)", body)
+    rows = re.findall(r"  flagged (\d+) of (\d+)  .*\n\s+((?:(?:\d\.\d\d|short) ?)+)", body)
     assert len(rows) == len(texts), (name, rows)
     scores = {}
     for key, (_, ps), (flagged, total, line) in zip(KEYS, texts, rows):
-        s = [float(x) for x in line.split()]
-        assert len(s) == int(total) == len(ps), (name, key)
+        s = [None if x == "short" else float(x) for x in line.split()]
+        assert len(s) == len(ps) and sum(x is not None for x in s) == int(total), (name, key)
         scores[key] = {"flagged": int(flagged), "total": int(total), "scores": s}
     detectors.append({"name": name, "id": model, "license": license_.strip(), "warning": WARNING[model], **scores})
-assert len(detectors) == 3
+assert len(detectors) == 4
 
 out = {
     "source": "spike/out/public.txt",
