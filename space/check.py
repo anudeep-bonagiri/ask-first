@@ -11,7 +11,7 @@ for part, ps in d["paragraphs"].items():
     got = app.score(json.dumps({"paragraphs": ps}))
     print(f"{part}: {len(ps)} paragraphs in {got['seconds']} s")
     for det in got["detectors"]:
-        rec = next(x for x in d["detectors"] if x["id"] == det["id"])[part]["scores"]
+        rec = next(x for x in d["detectors"] + d["more"] if x["id"] == det["id"])[part]["scores"]
         assert [x is None for x in rec] == [x is None for x in det["scores"]], det["id"]
         n += len(rec)
         worst = max([worst] + [abs(a - b) for a, b in zip(rec, det["scores"]) if a is not None and b is not None])

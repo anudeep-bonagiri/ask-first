@@ -32,12 +32,13 @@ for name, model, license_, body in re.findall(r"\n(.+?)  \[(.+?)\]  license: (.+
         assert len(s) == len(ps) and sum(x is not None for x in s) == int(total), (name, key)
         scores[key] = {"flagged": int(flagged), "total": int(total), "scores": s}
     detectors.append({"name": name, "id": model, "license": license_.strip(), "warning": WARNING[model], **scores})
-assert len(detectors) == 4
+assert [d["id"] for d in detectors] == [d["id"] for d in ALL]
 
 out = {
     "source": "spike/out/public.txt",
     "threshold": threshold,
-    "detectors": detectors,
+    "detectors": detectors[:4],  # the four lanes of the chart
+    "more": detectors[4:],  # only used by our own check, shown in the tables
     "paragraphs": {key: ps for key, (_, ps) in zip(KEYS, texts)},
 }
 path = os.path.join(ROOT, "lib", "sample.json")

@@ -25,7 +25,7 @@ def run_gpu(paragraphs):
 
 
 if spaces:
-    run_gpu = spaces.GPU(duration=15)(run_gpu)
+    run_gpu = spaces.GPU(duration=20)(run_gpu)
 
 
 def run(paragraphs):
@@ -63,7 +63,7 @@ def score(payload):
 
 with gr.Blocks(title="Ask First detectors") as demo:
     gr.Markdown(
-        "# Ask First detectors\nScores each paragraph with four open AI-text detectors. "
+        "# Ask First detectors\nScores each paragraph with six open AI-text detectors. "
         "They are often wrong. Never use a score as proof against a student."
     )
     box = gr.Textbox(label="Request", value='{"paragraphs": ["Paste one paragraph here."]}', lines=5)

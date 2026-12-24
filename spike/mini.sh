@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the no-key spike in a throwaway venv, then starts the detector host and calls it once.
 # Everything (venv, model files) stays inside spike/ so nothing is left on the machine that runs it.
-set -e
+set -eo pipefail
 cd "$(dirname "$0")/.."
 export HF_HOME="$PWD/spike/.hf" PIP_CACHE_DIR="$PWD/spike/.pip" HF_HUB_DISABLE_TELEMETRY=1 TOKENIZERS_PARALLELISM=false
 mkdir -p spike/out

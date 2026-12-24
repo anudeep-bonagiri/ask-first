@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import sample from "@/lib/sample.json";
 import bench from "@/spike/out/bench.json";
-import { cannotTell, CLOSE_GAP } from "@/lib/core";
+import { AGREE, cannotTell, CLOSE_GAP } from "@/lib/core";
 import questions from "@/lib/questions.json";
 import { Machine, refusalNotes, type Slip, type Lane } from "./Machine";
 
@@ -25,8 +25,10 @@ type Status = { claudeKey: boolean; detectorHost: string };
 
 const count = (c: Count | null) => (c ? `${c.flagged} of ${c.total}` : "not connected");
 // Our rule first, then the detectors on their own, best first. Worked out by spike/claims.py.
-const [us, , ...others] = bench.detectors;
-const usual = others.map((d) => d.learners.flagged);
+const [us] = bench.detectors;
+const ours = bench.detectors.filter((d) => AGREE.includes(d.id));
+const LANES = sample.detectors.length; // the chart has room for four; the tables show all of them
+const GEDE = "https://github.com/lukasgehring/Assessing-LLM-Text-Detection-in-Educational-Contexts";
 const LIANG = "https://hai.stanford.edu/news/ai-detectors-biased-against-non-native-english-writers";
 
 function Dots({ scores, threshold }: { scores: (number | null)[]; threshold: number }) {
@@ -144,13 +146,14 @@ export default function Page() {
   const scoringOff = status !== null && status.detectorHost !== "awake";
   const det = result?.detectors.connected ? result.detectors.value : null;
   const qs = result?.questions.connected ? result.questions.value : null;
+  const chart = det ? det.list.slice(0, LANES) : [];
   const liveSlips: Slip[] =
     result?.paragraphs && det
       ? toSlips([
-          { key: "essay", kind: "q", paragraphs: result.paragraphs.essay, label: (i, n) => `The flagged essay, paragraph ${i} of ${n}. Nobody knows who wrote it.`, scores: det.list.map((d) => d.essay) },
-          { key: "watched", kind: "p", paragraphs: result.paragraphs.watched, label: (i, n) => `Writing you watched, paragraph ${i} of ${n}. The student wrote it.`, scores: det.list.map((d) => d.watched) },
+          { key: "essay", kind: "q", paragraphs: result.paragraphs.essay, label: (i, n) => `The flagged essay, paragraph ${i} of ${n}. Nobody knows who wrote it.`, scores: chart.map((d) => d.essay) },
+          { key: "watched", kind: "p", paragraphs: result.paragraphs.watched, label: (i, n) => `Writing you watched, paragraph ${i} of ${n}. The student wrote it.`, scores: chart.map((d) => d.watched) },
           ...(result.control.connected
-            ? [{ key: "control", kind: "m" as const, paragraphs: result.paragraphs.control, label: (i: number, n: number) => `Machine control by ${result.model}, paragraph ${i} of ${n}.`, scores: det.list.map((d) => d.control) }]
+            ? [{ key: "control", kind: "m" as const, paragraphs: result.paragraphs.control, label: (i: number, n: number) => `Machine control by ${result.model}, paragraph ${i} of ${n}.`, scores: chart.map((d) => d.control) }]
             : []),
         ])
       : [];
@@ -256,7 +259,7 @@ export default function Page() {
         <summary>Notes on this chart: where it comes from, how to read it, counts per detector</summary>
         <p className="detail">
           This chart is <a href="/proof">a recorded run</a>, not live. Sample, not a real student: public texts from <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>, with the real scores four open detectors gave them.
-          {sampleNotes.map((f) => ` ${f}`).join("")} Why these four: they are open, so anyone can run them again and check. Paid school tools are closed.
+          {sampleNotes.map((f) => ` ${f}`).join("")} They are open, so anyone can run them again and check. Paid school tools are closed. The tables further down add two more open detectors.
         </p>
         {statusLines}
         <p className="detail">
@@ -335,7 +338,7 @@ export default function Page() {
               <Machine
                 variant="embed"
                 slips={liveSlips}
-                lanes={det ? det.list.map((d) => ({ name: d.name })) : sampleLanes.map((l) => ({ name: l.name }))}
+                lanes={det ? chart.map((d) => ({ name: d.name })) : sampleLanes.map((l) => ({ name: l.name }))}
                 start={det?.threshold ?? 0.5}
                 people="writing you watched"
                 empty={det ? undefined : "Not connected. No slips, because no scores were measured."}
@@ -355,7 +358,7 @@ export default function Page() {
                   <tbody>
                     {det.askFirst && (
                       <tr className="us">
-                        <th>Ask First<small>Flagged only when our two strongest detectors agree.</small></th>
+                        <th>Ask First<small>Flagged only when GPTHero, Desklib and TMR all agree.</small></th>
                         <td><strong>{count(det.askFirst.essay)}</strong></td>
                         <td><strong>{count(det.askFirst.watched)}</strong></td>
                         <td>{det.askFirst.control ? <strong>{count(det.askFirst.control)}</strong> : <em>not connected</em>}</td>
@@ -375,11 +378,11 @@ export default function Page() {
                   </tbody>
                 </table>
                 <p className="detail">
-                  One square per paragraph. A filled square means a machine score of {det.threshold} or more. Scoring took {det.seconds}s.
+                  The chart shows the first four. One square per paragraph. A filled square means a machine score of {det.threshold} or more. Scoring took {det.seconds}s.
                   {!result.control.connected && ` Control essay: ${result.control.why}`}
                 </p>
                 <p className="detail">
-                  This is a test of these four detectors on this student's paragraphs. It is not a general accuracy figure and it is not a finding about the student.
+                  This is a test of these detectors on this student's paragraphs. It is not a general accuracy figure and it is not a finding about the student.
                   A Stanford study found detectors flagged more than half of essays by non-native English writers:{" "}
                   <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>.
                 </p>
@@ -432,7 +435,7 @@ export default function Page() {
               {qs && qs.kept.length > 0 && <ul>{qs.kept.map((q, i) => <li key={i}>“{q.quote}”</li>)}</ul>}
               {det && (
                 <p>
-                  Four open AI detectors were tested on writing you did in class.
+                  Six open AI detectors were tested on writing you did in class.
                   {det.rows.map((r) => ` ${r.name} flagged ${count(r.watched)} of those paragraphs.`).join("")}
                 </p>
               )}
@@ -445,15 +448,26 @@ export default function Page() {
       )}
 
       <section className="screen bench" id="bench">
-        <h2>Ask First got {us.right} of {us.total} essays right</h2>
+        <h2>Ask First got {us.second.right.toLocaleString("en-US")} of {us.second.total.toLocaleString("en-US")} new essays right</h2>
         <p>
-          The three older detectors got {Math.min(...others.map((d) => d.right))} to {Math.max(...others.map((d) => d.right))}. Ask First flags an essay only when its two strongest
-          detectors agree. It still caught {us.machine.flagged} of {us.machine.total} machine essays, and it wrongly flagged {us.learners.flagged} of {us.learners.total} English learners
-          where the older ones flagged {Math.min(...usual)} to {Math.max(...usual)}.
+          The same detectors on their own wrongly flagged {Math.min(...ours.map((d) => d.second.human.flagged))} to {Math.max(...ours.map((d) => d.second.human.flagged))} of the {us.second.human.total} real
+          student essays. Ask First flagged {us.second.human.flagged}, because it flags an essay only when three of them agree. It still caught {us.second.machine.flagged} of {us.second.machine.total} written by GPT-4o mini and Llama 3.3.
         </p>
         <table>
           <thead>
-            <tr><th>Detector</th><th>Machine essays caught</th><th>Real essays wrongly flagged</th><th>English learners wrongly flagged</th></tr>
+            <tr><th>Essays it had never seen</th><th>Machine essays caught</th><th>Real essays wrongly flagged</th></tr>
+          </thead>
+          <tbody>
+            {bench.detectors.map((d) => (
+              <tr key={d.id} className={d === us ? "us" : undefined}><th scope="row">{d.name}</th><td>{count(d.second.machine)}</td><td>{count(d.second.human)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        <h3>On the harder set it still gets {us.human.flagged} of {us.human.total} real essays wrong</h3>
+        <p>That is why you ask first. This is the older set we chose the rule on, with essays by English learners and GPT-3.5.</p>
+        <table>
+          <thead>
+            <tr><th>Essays we chose the rule on</th><th>Machine essays caught</th><th>Real essays wrongly flagged</th><th>English learners wrongly flagged</th></tr>
           </thead>
           <tbody>
             {bench.detectors.map((d) => (
@@ -461,17 +475,17 @@ export default function Page() {
             ))}
           </tbody>
         </table>
-        <p>It is still wrong about {us.human.flagged} of {us.human.total} real essays. That is why you ask first.</p>
         <p className="detail">
-          We checked the rule by choosing it on half the essays and testing it on the other half, {bench.split.runs} times. The same rule won {bench.split.same_rule} times.
-          Whole essays from Liang et al. 2023, cutoff {bench.threshold}. The machine essays were written by GPT-3.5, so this says nothing about newer models. English learners are part of the real essays.
-          The {bench.essays - us.machine.total - us.human.total} real essays that GPT-4 polished are left out. We did not test paid detectors.
+          We compared {bench.split.rules} rules from {bench.split.tried} open detectors on the older set ({us.total} essays, <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>), picked one, then ran it once on the new set
+          ({us.second.total.toLocaleString("en-US")} essays, <a href={GEDE} target="_blank" rel="noopener noreferrer">GEDE</a>). Choosing on random halves of the older set, the same rule won {bench.split.same_rule} of {bench.split.runs} times.
+          These are whole essays at a cutoff of {bench.threshold}. Single paragraphs are harder. English learners are part of the real essays, and the {bench.essays - us.total} real essays that GPT-4 polished are left out.
+          The essays are public, so a detector may have seen some of them in training. We did not test paid detectors.
         </p>
       </section>
       <details className="screen about">
-        <summary>The four detectors, the rules and the limits</summary>
+        <summary>The six detectors, the rules and the limits</summary>
         <ul>
-          {sample.detectors.map((d) => (
+          {[...sample.detectors, ...sample.more].map((d) => (
             <li key={d.id}>
               <b>{d.name}</b>{" "}
               <a href={d.name.startsWith("GPTHero") ? `https://github.com/${d.id}` : `https://huggingface.co/${d.id}`} target="_blank" rel="noopener noreferrer">{d.id}</a>. License: {d.license}. {d.warning}

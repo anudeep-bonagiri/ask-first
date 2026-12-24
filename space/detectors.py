@@ -1,4 +1,4 @@
-"""Four open AI-text detectors. Each returns the chance a paragraph is machine-written, 0 to 1.
+"""Six open AI-text detectors. Each returns the chance a paragraph is machine-written, 0 to 1.
 GPTHero refuses texts under 250 characters or 40 words, so its score there is None."""
 import copy
 import os
@@ -39,7 +39,20 @@ GPTHERO = {
     "license": "MIT",
     "warning": "Its own readme: do not use one result as the only evidence against a person.",
 }
-ALL = DETECTORS + [GPTHERO]
+DESKLIB = {
+    "id": "desklib/ai-text-detector-v1.01",
+    "name": "Desklib AI text detector (2025)",
+    "license": "MIT",
+    "warning": "Trained on the public RAID data, not on student essays.",
+}
+TMR = {
+    "id": "Oxidane/tmr-ai-text-detector",
+    "name": "TMR AI text detector (2026)",
+    "license": "MIT",
+    "ai_label": "ai",
+    "warning": "Its own model card: may have higher false positive rates on casual conversation, short text, or domains not seen during training.",
+}
+ALL = DETECTORS + [GPTHERO, DESKLIB, TMR]
 
 
 def clean_text(t):
@@ -47,6 +60,32 @@ def clean_text(t):
     t = unescape(t)
     t = re.sub(r"[\n\t\r]", " ", t).replace(" ,", ",")
     return re.sub(" +", " ", t).strip()
+
+
+def load_desklib():
+    """Desklib's model is a DeBERTa with mean pooling and one output, built the way its model card shows."""
+    import torch
+    from transformers import AutoConfig, AutoModel, AutoTokenizer, PreTrainedModel
+
+    class Desklib(PreTrainedModel):
+        config_class = AutoConfig
+        _tied_weights_keys = []
+        all_tied_weights_keys = {}
+
+        def __init__(self, config):
+            super().__init__(config)
+            self.model = AutoModel.from_config(config)
+            self.classifier = torch.nn.Linear(config.hidden_size, 1)
+
+        def forward(self, input_ids, attention_mask, **_):
+            hidden = self.model(input_ids, attention_mask=attention_mask)[0]
+            mask = attention_mask.unsqueeze(-1).to(hidden.dtype)
+            return self.classifier((hidden * mask).sum(1) / mask.sum(1))
+
+    model, info = Desklib.from_pretrained(DESKLIB["id"], output_loading_info=True)
+    if info["missing_keys"]:
+        raise RuntimeError(f"Desklib weights did not load: {list(info['missing_keys'])[:3]}")
+    return AutoTokenizer.from_pretrained(DESKLIB["id"]), model.float().eval()
 
 
 class Loaded:
@@ -60,7 +99,7 @@ class Loaded:
         self.models = []
         self.gh_own = None
         self.load_seconds = {}
-        for spec in DETECTORS:
+        for spec in DETECTORS + [TMR]:
             t0 = time.time()
             tok = AutoTokenizer.from_pretrained(spec["id"])
             model = AutoModelForSequenceClassification.from_pretrained(spec["id"]).eval()
@@ -69,6 +108,9 @@ class Loaded:
                 raise RuntimeError(f"{spec['id']}: label {spec['ai_label']} not in {labels}")
             self.models.append((spec, tok, model, labels[spec["ai_label"]]))
             self.load_seconds[spec["id"]] = round(time.time() - t0, 2)
+        t0 = time.time()
+        self.desk_tok, self.desk = load_desklib()
+        self.load_seconds[DESKLIB["id"]] = round(time.time() - t0, 2)
         t0 = time.time()
         os.environ["LITMUS_BACKEND"], os.environ["LITMUS_DEVICE"] = "torch", "cpu"
         os.environ.setdefault("LITMUS_MODEL_CACHE", os.path.join(os.environ.get("HF_HOME") or os.path.expanduser("~/.cache/huggingface"), "hub"))
@@ -81,16 +123,18 @@ class Loaded:
         self.load_seconds[GPTHERO["id"]] = round(time.time() - t0, 2)
 
     def to(self, device):
-        """Moves all four models."""
+        """Moves every model."""
+        self.desk = self.desk.to(device)
         self.models = [(s, t, m.to(device), i) for s, t, m, i in self.models]
         st = self.gh_model._state
         st["model"], st["device"] = st["model"].to(device), device
         self.device = device
 
     def gpu_copy(self):
-        """A second set of the four models on the GPU. The first set stays on the CPU as the fallback."""
+        """A second set of the models on the GPU. The first set stays on the CPU as the fallback."""
         g = copy.copy(self)
         g.models = [(s, t, copy.deepcopy(m).to("cuda"), i) for s, t, m, i in self.models]
+        g.desk = copy.deepcopy(self.desk).to("cuda")
         g.device = "cuda"
         g.gh_own = copy.deepcopy(self.gh_model._state["model"]).to("cuda")
         return g
@@ -109,6 +153,12 @@ class Loaded:
                     probs = self.torch.softmax(model(**batch).logits, dim=-1)[:, ai_index]
                 scores += [round(float(x), 4) for x in probs]
             out[spec["id"]] = scores
+        desk = []
+        for i in range(0, len(texts), 8):
+            batch = self.desk_tok(texts[i : i + 8], truncation=True, max_length=768, padding=True, return_tensors="pt").to(self.device)
+            with self.torch.inference_mode():
+                desk += [round(float(x), 4) for x in self.torch.sigmoid(self.desk(batch["input_ids"], batch["attention_mask"]))[:, 0]]
+        out[DESKLIB["id"]] = desk
         out[GPTHERO["id"]] = [self.gpthero(p) for p in paragraphs]
         return out
 

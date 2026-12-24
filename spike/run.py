@@ -1,4 +1,4 @@
-"""Spike: score every paragraph of human and machine texts with four open detectors and print the table.
+"""Spike: score every paragraph of human and machine texts with six open detectors and print the table.
 
   python spike/run.py            needs ANTHROPIC_API_KEY, adds a Claude control essay (one API call)
   python spike/run.py --public   no key: public human and machine essays only
@@ -57,7 +57,7 @@ def public_texts():
 
 def claude_essay(key):
     body = json.dumps(
-        {"model": CLAUDE_MODEL, "max_tokens": 900, "messages": [{"role": "user", "content": CONTROL_PROMPT}]}
+        {"model": CLAUDE_MODEL, "max_tokens": 900, "thinking": {"type": "disabled"}, "messages": [{"role": "user", "content": CONTROL_PROMPT}]}
     ).encode()
     req = urllib.request.Request(
         "https://api.anthropic.com/v1/messages",
@@ -66,7 +66,7 @@ def claude_essay(key):
     )
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
-            return json.load(r)["content"][0]["text"]
+            return next(b["text"] for b in json.load(r)["content"] if b["type"] == "text")
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             sys.exit("ANTHROPIC_API_KEY was refused by the Claude API (wrong or expired key).")
@@ -96,7 +96,7 @@ def main():
     t0 = time.time()
     loaded = Loaded()
     load_s = time.time() - t0
-    print(f"Loaded {len(loaded.models)} detectors, GPTHero after them, in {load_s:.1f}s: {loaded.load_seconds}")
+    print(f"Loaded {len(ALL)} detectors in {load_s:.1f}s: {loaded.load_seconds}")
 
     flat = [p for _, ps in texts for p in ps]
     t0 = time.time()
@@ -134,7 +134,7 @@ def main():
     if problems:
         print("\nKILL CHECK FAILED: " + "; ".join(problems))
         sys.exit(1)
-    print("\nKill checks passed: 4 detectors loaded, scores differ by paragraph, same scores on a second run, warm run under 300s.")
+    print(f"\nKill checks passed: {len(ALL)} detectors loaded, scores differ by paragraph, same scores on a second run, warm run under 300s.")
     print("This says nothing yet about a hosted run. Laptop-class hardware only.")
 
 

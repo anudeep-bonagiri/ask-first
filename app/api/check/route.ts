@@ -1,5 +1,5 @@
 import { hostAwake, scoreParagraphs } from "@/lib/detectors";
-import { splitParagraphs, countFlags, bothScores, BOTH, resultLine, checkQuestions, parseJsonArray, TOOLS_QUESTION, MIN_WORDS, type DetectorRow } from "@/lib/core";
+import { splitParagraphs, countFlags, agreeScores, AGREE, resultLine, checkQuestions, parseJsonArray, TOOLS_QUESTION, MIN_WORDS, type DetectorRow } from "@/lib/core";
 
 import { makeLimiter, overLimit } from "@/lib/limit";
 
@@ -16,13 +16,14 @@ async function claude(key: string, prompt: string, maxTokens: number): Promise<s
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: maxTokens, messages: [{ role: "user", content: prompt }] }),
+    body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: maxTokens, thinking: { type: "disabled" }, messages: [{ role: "user", content: prompt }] }),
     signal: AbortSignal.timeout(90_000),
   });
   if (r.status === 401 || r.status === 403) throw new Error("The Claude API refused the key.");
   if (!r.ok) throw new Error(`The Claude API answered with error ${r.status}.`);
   const data = await r.json();
-  return String(data?.content?.[0]?.text ?? "");
+  // The reply can start with a thinking block, so look for the text and never assume it comes first.
+  return String(data?.content?.find((b: any) => b?.type === "text")?.text ?? "");
 }
 
 const why = (e: unknown) => (e instanceof Error ? e.message : "It failed.");
@@ -64,7 +65,7 @@ export async function POST(req: Request) {
     }
   }
 
-  // 2. Three detectors on every paragraph of all three texts.
+  // 2. Every detector on every paragraph of all three texts.
   const parts = {
     essay: splitParagraphs(essay),
     watched: splitParagraphs(watched),
@@ -92,10 +93,10 @@ export async function POST(req: Request) {
         watched: countFlags(x.watched, d.threshold),
         control: control.connected ? countFlags(x.control, d.threshold) : null,
       }));
-      const pair = BOTH.map((id) => list.find((x) => x.id === id));
-      const both = (k: "essay" | "watched" | "control") => countFlags(bothScores(pair[0]?.[k], pair[1]?.[k]), d.threshold);
-      const askFirst: DetectorRow | null = pair.every(Boolean)
-        ? { name: "Ask First", essay: both("essay"), watched: both("watched"), control: control.connected ? both("control") : null }
+      const trio = AGREE.map((id) => list.find((x) => x.id === id));
+      const agreed = (k: "essay" | "watched" | "control") => countFlags(agreeScores(trio.map((x) => x?.[k])), d.threshold);
+      const askFirst: DetectorRow | null = trio.every(Boolean)
+        ? { name: "Ask First", essay: agreed("essay"), watched: agreed("watched"), control: control.connected ? agreed("control") : null }
         : null;
       detectors = { connected: true, value: { threshold: d.threshold, seconds: d.seconds, list, rows, askFirst } };
     } catch (e) {

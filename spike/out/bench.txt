@@ -1,11 +1,22 @@
 749 essays, cutoff 0.5. In brackets: 95% interval in percent.
-Ask First: machine essays caught 349 of 352 [98, 100]; real essays flagged 60 of 306 [16, 24]; English learners flagged 16 of 91 [11, 27]; right 595 of 658
+Ask First: machine essays caught 342 of 352 [95, 98]; real essays flagged 39 of 306 [9, 17]; English learners flagged 14 of 91 [9, 24]; right 609 of 658
+   Second set, never used to choose: machine caught 514 of 514 [99, 100]; real flagged 1 of 514 [0, 1]; not native English 0 of 103 [0, 4]; right 1027 of 1028
 GPTHero (2026): machine essays caught 349 of 352 [98, 100]; real essays flagged 74 of 306 [20, 29]; English learners flagged 20 of 91 [15, 32]; right 581 of 658
-   Ask First against it, chance the gap is luck: human 0.00012, learners 0.12, machine 1
+   Second set, never used to choose: machine caught 514 of 514 [99, 100]; real flagged 33 of 514 [5, 9]; not native English 0 of 103 [0, 4]; right 995 of 1028
+   Ask First against it, chance the gap is luck: human 5.8e-11, learners 0.031, machine 0.016; second set: human 4.7e-10, machine 1
+Desklib AI text detector (2025): machine essays caught 345 of 352 [96, 99]; real essays flagged 138 of 306 [40, 51]; English learners flagged 49 of 91 [44, 64]; right 513 of 658
+   Second set, never used to choose: machine caught 514 of 514 [99, 100]; real flagged 79 of 514 [13, 19]; not native English 10 of 103 [5, 17]; right 949 of 1028
+   Ask First against it, chance the gap is luck: human 3.2e-30, learners 5.8e-11, machine 0.25; second set: human 6.6e-24, machine 1
+TMR AI text detector (2026): machine essays caught 352 of 352 [99, 100]; real essays flagged 235 of 306 [72, 81]; English learners flagged 78 of 91 [77, 91]; right 423 of 658
+   Second set, never used to choose: machine caught 514 of 514 [99, 100]; real flagged 151 of 514 [26, 33]; not native English 20 of 103 [13, 28]; right 877 of 1028
+   Ask First against it, chance the gap is luck: human 2e-59, learners 1.1e-19, machine 0.002; second set: human 1.4e-45, machine 1
 Fakespot AI text detector (2025): machine essays caught 352 of 352 [99, 100]; real essays flagged 228 of 306 [69, 79]; English learners flagged 63 of 91 [59, 78]; right 430 of 658
-   Ask First against it, chance the gap is luck: human 5.3e-51, learners 1.4e-14, machine 0.25
+   Second set, never used to choose: machine caught 514 of 514 [99, 100]; real flagged 171 of 514 [29, 37]; not native English 27 of 103 [19, 35]; right 857 of 1028
+   Ask First against it, chance the gap is luck: human 2.5e-57, learners 3.6e-15, machine 0.002; second set: human 1.3e-51, machine 1
 HC3 ChatGPT detector (2023): machine essays caught 131 of 352 [32, 42]; real essays flagged 49 of 306 [12, 21]; English learners flagged 39 of 91 [33, 53]; right 388 of 658
-   Ask First against it, chance the gap is luck: human 0.26, learners 6.6e-05, machine 7.3e-63
+   Second set, never used to choose: machine caught 335 of 514 [61, 69]; real flagged 27 of 514 [4, 8]; not native English 1 of 103 [0, 5]; right 822 of 1028
+   Ask First against it, chance the gap is luck: human 0.25, learners 1.1e-05, machine 8.8e-61; second set: human 3e-08, machine 2.6e-54
 OpenAI GPT-2 detector (2019): machine essays caught 89 of 352 [21, 30]; real essays flagged 57 of 306 [15, 23]; English learners flagged 53 of 91 [48, 68]; right 338 of 658
-   Ask First against it, chance the gap is luck: human 0.83, learners 3e-09, machine 7.1e-77
-Half-and-half check, 200 random splits: the same rule was picked 200 times; balanced accuracy on the unseen half 0.899, on all essays 0.898
+   Second set, never used to choose: machine caught 208 of 514 [36, 45]; real flagged 14 of 514 [2, 5]; not native English 2 of 103 [1, 7]; right 708 of 1028
+   Ask First against it, chance the gap is luck: human 0.041, learners 2.2e-10, machine 1e-70; second set: human 0.00024, machine 1.5e-92
+Half-and-half check, 213 rules from 9 detectors, 200 random splits: the same rule was picked 157 times; balanced accuracy on the unseen half 0.919, on all essays 0.922

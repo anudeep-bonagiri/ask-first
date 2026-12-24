@@ -1,4 +1,4 @@
-"""The larger test, step 1: score all 749 essays of Liang et al. 2023 (MIT), whole essays, with four detectors.
+"""The larger test, step 1: score all 749 essays of Liang et al. 2023 (MIT), whole essays, with every detector.
 
   python spike/bench.py     writes spike/out/scores.json, then runs spike/claims.py on it
 """

@@ -2,36 +2,65 @@
  "source": "Liang et al. 2023, spike/data/all_data.json",
  "threshold": 0.5,
  "essays": 749,
+ "second_source": "GEDE, scores in spike/out/second.json",
  "detectors": [
   {
    "id": "ask-first",
    "name": "Ask First",
    "machine": {
-    "flagged": 349,
+    "flagged": 342,
     "total": 352,
     "interval": [
-     98,
-     100
+     95,
+     98
     ]
    },
    "human": {
-    "flagged": 60,
+    "flagged": 39,
     "total": 306,
     "interval": [
-     16,
-     24
+     9,
+     17
     ]
    },
    "learners": {
-    "flagged": 16,
+    "flagged": 14,
     "total": 91,
     "interval": [
-     11,
-     27
+     9,
+     24
     ]
    },
-   "right": 595,
-   "total": 658
+   "right": 609,
+   "total": 658,
+   "second": {
+    "machine": {
+     "flagged": 514,
+     "total": 514,
+     "interval": [
+      99,
+      100
+     ]
+    },
+    "human": {
+     "flagged": 1,
+     "total": 514,
+     "interval": [
+      0,
+      1
+     ]
+    },
+    "learners": {
+     "flagged": 0,
+     "total": 103,
+     "interval": [
+      0,
+      4
+     ]
+    },
+    "right": 1027,
+    "total": 1028
+   }
   },
   {
    "id": "blueturboguy07/gpthero",
@@ -62,10 +91,176 @@
    },
    "right": 581,
    "total": 658,
+   "second": {
+    "machine": {
+     "flagged": 514,
+     "total": 514,
+     "interval": [
+      99,
+      100
+     ]
+    },
+    "human": {
+     "flagged": 33,
+     "total": 514,
+     "interval": [
+      5,
+      9
+     ]
+    },
+    "learners": {
+     "flagged": 0,
+     "total": 103,
+     "interval": [
+      0,
+      4
+     ]
+    },
+    "right": 995,
+    "total": 1028,
+    "p": {
+     "human": 4.656612873077393e-10,
+     "machine": 1.0
+    }
+   },
    "p": {
-    "human": 0.0001220703125,
-    "learners": 0.125,
-    "machine": 1.0
+    "human": 5.820766091346741e-11,
+    "learners": 0.03125,
+    "machine": 0.015625
+   }
+  },
+  {
+   "id": "desklib/ai-text-detector-v1.01",
+   "name": "Desklib AI text detector (2025)",
+   "machine": {
+    "flagged": 345,
+    "total": 352,
+    "interval": [
+     96,
+     99
+    ]
+   },
+   "human": {
+    "flagged": 138,
+    "total": 306,
+    "interval": [
+     40,
+     51
+    ]
+   },
+   "learners": {
+    "flagged": 49,
+    "total": 91,
+    "interval": [
+     44,
+     64
+    ]
+   },
+   "right": 513,
+   "total": 658,
+   "second": {
+    "machine": {
+     "flagged": 514,
+     "total": 514,
+     "interval": [
+      99,
+      100
+     ]
+    },
+    "human": {
+     "flagged": 79,
+     "total": 514,
+     "interval": [
+      13,
+      19
+     ]
+    },
+    "learners": {
+     "flagged": 10,
+     "total": 103,
+     "interval": [
+      5,
+      17
+     ]
+    },
+    "right": 949,
+    "total": 1028,
+    "p": {
+     "human": 6.617444900424222e-24,
+     "machine": 1.0
+    }
+   },
+   "p": {
+    "human": 3.1554436208840472e-30,
+    "learners": 5.820766091346741e-11,
+    "machine": 0.25
+   }
+  },
+  {
+   "id": "Oxidane/tmr-ai-text-detector",
+   "name": "TMR AI text detector (2026)",
+   "machine": {
+    "flagged": 352,
+    "total": 352,
+    "interval": [
+     99,
+     100
+    ]
+   },
+   "human": {
+    "flagged": 235,
+    "total": 306,
+    "interval": [
+     72,
+     81
+    ]
+   },
+   "learners": {
+    "flagged": 78,
+    "total": 91,
+    "interval": [
+     77,
+     91
+    ]
+   },
+   "right": 423,
+   "total": 658,
+   "second": {
+    "machine": {
+     "flagged": 514,
+     "total": 514,
+     "interval": [
+      99,
+      100
+     ]
+    },
+    "human": {
+     "flagged": 151,
+     "total": 514,
+     "interval": [
+      26,
+      33
+     ]
+    },
+    "learners": {
+     "flagged": 20,
+     "total": 103,
+     "interval": [
+      13,
+      28
+     ]
+    },
+    "right": 877,
+    "total": 1028,
+    "p": {
+     "human": 1.401298464324817e-45,
+     "machine": 1.0
+    }
+   },
+   "p": {
+    "human": 1.9913648889155653e-59,
+    "learners": 1.0842021724855044e-19,
+    "machine": 0.001953125
    }
   },
   {
@@ -97,10 +292,42 @@
    },
    "right": 430,
    "total": 658,
+   "second": {
+    "machine": {
+     "flagged": 514,
+     "total": 514,
+     "interval": [
+      99,
+      100
+     ]
+    },
+    "human": {
+     "flagged": 171,
+     "total": 514,
+     "interval": [
+      29,
+      37
+     ]
+    },
+    "learners": {
+     "flagged": 27,
+     "total": 103,
+     "interval": [
+      19,
+      35
+     ]
+    },
+    "right": 857,
+    "total": 1028,
+    "p": {
+     "human": 1.3363823550460978e-51,
+     "machine": 1.0
+    }
+   },
    "p": {
-    "human": 5.345529420184391e-51,
-    "learners": 1.4210854715202004e-14,
-    "machine": 0.25
+    "human": 2.5489470578119236e-57,
+    "learners": 3.552713678800501e-15,
+    "machine": 0.001953125
    }
   },
   {
@@ -132,10 +359,42 @@
    },
    "right": 388,
    "total": 658,
+   "second": {
+    "machine": {
+     "flagged": 335,
+     "total": 514,
+     "interval": [
+      61,
+      69
+     ]
+    },
+    "human": {
+     "flagged": 27,
+     "total": 514,
+     "interval": [
+      4,
+      8
+     ]
+    },
+    "learners": {
+     "flagged": 1,
+     "total": 103,
+     "interval": [
+      0,
+      5
+     ]
+    },
+    "right": 822,
+    "total": 1028,
+    "p": {
+     "human": 2.9802322387695312e-08,
+     "machine": 2.61012178719941e-54
+    }
+   },
    "p": {
-    "human": 0.26042552589724327,
-    "learners": 6.618769839406013e-05,
-    "machine": 7.345415124329314e-63
+    "human": 0.2450608330229457,
+    "learners": 1.0928604751825333e-05,
+    "machine": 8.819863144971531e-61
    }
   },
   {
@@ -167,17 +426,51 @@
    },
    "right": 338,
    "total": 658,
+   "second": {
+    "machine": {
+     "flagged": 208,
+     "total": 514,
+     "interval": [
+      36,
+      45
+     ]
+    },
+    "human": {
+     "flagged": 14,
+     "total": 514,
+     "interval": [
+      2,
+      5
+     ]
+    },
+    "learners": {
+     "flagged": 2,
+     "total": 103,
+     "interval": [
+      1,
+      7
+     ]
+    },
+    "right": 708,
+    "total": 1028,
+    "p": {
+     "human": 0.000244140625,
+     "machine": 1.5340917079055395e-92
+    }
+   },
    "p": {
-    "human": 0.8303730096857538,
-    "learners": 3.0213413992896676e-09,
-    "machine": 7.097851031218247e-77
+    "human": 0.04139142867391546,
+    "learners": 2.1532287064474076e-10,
+    "machine": 1.0358149694422072e-70
    }
   }
  ],
  "split": {
   "runs": 200,
-  "same_rule": 200,
-  "held_out_balanced": 0.899,
-  "all_essays_balanced": 0.898
+  "rules": 213,
+  "tried": 9,
+  "same_rule": 157,
+  "held_out_balanced": 0.919,
+  "all_essays_balanced": 0.922
  }
 }
