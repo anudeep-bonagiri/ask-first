@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitParagraphs, countFlags, agreeScores, dropLine, resultLine, checkQuestions, parseJsonArray, type DetectorRow } from "./core.ts";
+import { readFileSync } from "node:fs";
+import { looksEnglish, sameText, splitParagraphs, countFlags, agreeScores, dropLine, resultLine, checkQuestions, parseJsonArray, type DetectorRow } from "./core.ts";
 
 const sentence = (n: number, tag = "word") => Array.from({ length: n }, (_, i) => `${tag}${i}`).join(" ") + ".";
 
@@ -34,8 +35,8 @@ const row = (name: string, w: [number, number], c: [number, number] | null): Det
 test("result line: cannot tell when the student is flagged about as often as the machine", () => {
   const v = resultLine([row("A", [5, 8], [4, 6]), row("B", [6, 8], [5, 6]), row("C", [8, 8], [6, 6])]);
   assert.equal(v.kind, "cannot");
-  assert.equal(v.line, "These detectors cannot tell this student from a machine.");
-  assert.match(v.detail, /C flagged 8 of 8/);
+  assert.equal(v.line, "You watched this student write, and C still flagged 8 of 8 paragraphs.");
+  assert.match(v.detail, /^These detectors cannot tell this student from a machine\./);
 });
 
 test("result line: says so when the detectors do separate them", () => {
@@ -47,8 +48,8 @@ test("result line: says so when the detectors do separate them", () => {
 test("result line: mixed result names the detectors that cannot tell", () => {
   const v = resultLine([row("A", [0, 8], [6, 6]), row("B", [6, 8], [5, 6])]);
   assert.equal(v.kind, "mixed");
-  assert.match(v.line, /^1 of 2 detectors/);
-  assert.match(v.detail, /Cannot tell: B\./);
+  assert.match(v.line, /B still flagged 6 of 8/);
+  assert.match(v.detail, /^1 of 2 detectors cannot tell this student from a machine: B\./);
 });
 
 test("result line: no machine claim without a control essay", () => {
@@ -155,4 +156,60 @@ test("drop line: on the teacher's own texts it never guesses who wrote the flagg
   const l = dropLine({ flagged: 9, fell: 2, through: 0, machines: 0, asked: 7, askedTotal: 12 }, null, true);
   assert.equal(l.big, "2 of those 9 are writing you watched.");
   assert.equal(l.small, "There was no machine essay to compare with. 7 of 12 slips from the flagged essay sit above the bar. Nobody knows who wrote those.");
+});
+
+test("result line: opens with the watched writing and puts Ask First next to it", () => {
+  const v = resultLine([row("TMR (2026)", [4, 5], [3, 3]), row("A", [0, 5], [3, 3])], row("Ask First", [1, 5], [2, 2]));
+  assert.equal(v.line, "You watched this student write, and TMR still flagged 4 of 5 paragraphs. Ask First flagged 1 of 5.");
+  assert.equal(resultLine([row("A", [0, 5], [3, 3])]).line, "No detector flagged the writing you watched.");
+});
+
+test("result line: says so when the flagged essay itself was never scored", () => {
+  const none = (r: DetectorRow) => ({ ...r, essay: { flagged: 0, total: 0 } });
+  for (const r of [row("A", [2, 5], [3, 3]), row("A", [2, 5], null), row("A", [0, 1], null)]) assert.match(resultLine([none(r)]).detail, /essay itself was not scored/);
+  assert.doesNotMatch(resultLine([row("A", [2, 5], [3, 3])]).detail, /not scored/);
+});
+
+const wrap = (t: string, w = 80) => t.replace(new RegExp(`(.{1,${w}})(\\s|$)`, "g"), "$1\n");
+const prose = (n: number, tag: string) => Array.from({ length: n }, (_, i) => sentence(12, `${tag}${i}x`)).join(" ");
+
+test("text copied from a PDF: wrapped lines are joined, with or without blank lines between paragraphs", () => {
+  const [a, b] = [prose(6, "a"), prose(6, "b")];
+  assert.deepEqual(splitParagraphs(`${wrap(a)}\n${wrap(b)}`), { kept: [a, b], tooShort: 0 });
+  const run = splitParagraphs(wrap(`${a} ${b} ${prose(10, "c")}`));
+  assert.equal(run.kept.join(" "), `${a} ${b} ${prose(10, "c")}`);
+  assert.deepEqual(splitParagraphs(wrap(a).replace(/\n/g, "\r\n")).kept, [a]);
+});
+
+test("a name and a class at the top never join the essay", () => {
+  const a = prose(8, "a");
+  const r = splitParagraphs(`Jo Example\nMs Teacher\nEnglish 10\n${wrap(a)}`);
+  assert.deepEqual(r.kept, [a]);
+  assert.equal(r.tooShort, 3);
+});
+
+test("paragraphs on single line breaks still split, and one endless line is cut", () => {
+  const [a, b] = [prose(4, "a"), prose(4, "b")];
+  assert.deepEqual(splitParagraphs(`${a}\n${b}`).kept, [a, b]);
+  const endless = Array.from({ length: 450 }, (_, i) => `w${i}`).join(" ");
+  const r = splitParagraphs(endless);
+  assert.ok(r.kept.every((p) => p.split(" ").length <= 180));
+  assert.equal(r.kept.join(" "), endless);
+});
+
+test("every one of the 749 public essays passes the English check, other languages do not", () => {
+  const all = JSON.parse(readFileSync(new URL("../spike/data/all_data.json", import.meta.url), "utf8")) as { text: string }[];
+  assert.equal(all.filter((r) => !looksEnglish(r.text)).length, 0);
+  for (const t of [
+    "La gratitud es una forma de mirar lo que tenemos y no solo lo que nos falta. Cuando mi familia se mudó a otra ciudad, yo no conocía a nadie en la escuela, y un compañero me invitó a comer con él todos los días de la primera semana.",
+    "Die Dankbarkeit ist eine Art, auf das zu schauen, was wir haben, und nicht nur auf das, was uns fehlt. Als meine Familie in eine andere Stadt zog, kannte ich niemanden in der Schule, und ein Mitschüler lud mich jeden Tag zum Essen ein.",
+    "La gratitude est une façon de regarder ce que nous avons et pas seulement ce qui nous manque. Quand ma famille a déménagé dans une autre ville, je ne connaissais personne à l'école, et un camarade m'a invité à manger avec lui chaque jour.",
+  ]) assert.equal(looksEnglish(t), false);
+});
+
+test("the same text in both boxes is caught, whole or in part", () => {
+  const a = prose(4, "a");
+  assert.ok(sameText(a, wrap(a)));
+  assert.ok(sameText(`${a} ${prose(3, "b")}`, a));
+  assert.ok(!sameText(a, prose(4, "b")));
 });

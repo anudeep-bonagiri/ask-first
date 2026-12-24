@@ -11,19 +11,37 @@ export const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 
 export type Split = { kept: string[]; tooShort: number };
 
-/** Split on line breaks. A block over 180 words is cut at sentence ends into pieces of about 100 words.
- *  Pieces under 30 words are counted and left out: detectors are least reliable on short text. */
+const ENDS = /[.!?:]["'”’)\]]*$/;
+
+/** The paragraphs of one block with no blank line in it. Text copied from a PDF breaks every line in the
+ *  middle of a sentence: those lines are joined again. Short lines at the top (a name, a class, a date) stay apart. */
+function joinWrapped(block: string): string[] {
+  const lines = block.split("\n").map(squash).filter(Boolean);
+  const middle = [...lines.map((l) => l.length)].sort((a, b) => a - b)[Math.floor(lines.length / 2)] ?? 0;
+  const top: string[] = [];
+  while (lines.length > 2 && lines[0].length < middle * 0.6) top.push(lines.shift()!);
+  const open = lines.slice(0, -1).filter((l) => !ENDS.test(l)).length;
+  const wrapped = open * 2 >= lines.length - 1 && open > 0 && (lines.length > 2 || lines[0].length >= 45);
+  return [...top, ...(wrapped ? [lines.join(" ")] : lines)];
+}
+
+/** Split on blank lines and real line breaks. A block over 180 words is cut into pieces of about 100 words,
+ *  at sentence ends where there are any. Pieces under 30 words are counted and left out: detectors are least
+ *  reliable on short text. */
 export function splitParagraphs(text: string): Split {
   const pieces: string[] = [];
-  for (const raw of text.split(/\n+/)) {
-    const block = squash(raw);
-    if (!block) continue;
+  for (const block of text.replace(/\r\n?/g, "\n").split(/\n\s*\n/).flatMap(joinWrapped)) {
     if (words(block) <= LONG_BLOCK_WORDS) {
       pieces.push(block);
       continue;
     }
     let piece: string[] = [];
-    for (const sentence of block.split(/(?<=[.!?])\s+/)) {
+    // No sentence ends for 180 words: cut by count, so a detector never gets one endless paragraph.
+    const parts = block.split(/(?<=[.!?])\s+/).flatMap((s) => {
+      const w = s.split(" ");
+      return w.length <= LONG_BLOCK_WORDS ? [s] : Array.from({ length: Math.ceil(w.length / PIECE_WORDS) }, (_, i) => w.slice(i * PIECE_WORDS, (i + 1) * PIECE_WORDS).join(" "));
+    });
+    for (const sentence of parts) {
       piece.push(sentence);
       if (words(piece.join(" ")) >= PIECE_WORDS) {
         pieces.push(piece.join(" "));
@@ -34,6 +52,20 @@ export function splitParagraphs(text: string): Split {
   }
   const kept = pieces.filter((p) => words(p) >= MIN_WORDS);
   return { kept, tooShort: pieces.length - kept.length };
+}
+
+const COMMON = new Set("the of and to in is that it for was with as his her he she they we i you be on are by at from this have had not but or an which their were been has my your can will would".split(" "));
+
+/** The detectors learned from English. True when enough of the words are the small ones every English text is full of. */
+export function looksEnglish(text: string): boolean {
+  const w = text.toLowerCase().match(/[\p{L}']+/gu) ?? [];
+  return w.length < MIN_WORDS || w.filter((x) => COMMON.has(x)).length / w.length >= 0.15;
+}
+
+/** True when the watched writing is the flagged essay again, whole or in part. */
+export function sameText(essay: string, watched: string): boolean {
+  const [a, b] = [squash(essay), squash(watched)];
+  return a.includes(b) || b.includes(a);
 }
 
 export type Count = { flagged: number; total: number };
@@ -66,14 +98,16 @@ export function cannotTell(rows: { name: string; watched: Count; control: Count 
   return rows.filter((r) => r.control !== null && rate(r.control) - rate(r.watched) < CLOSE_GAP);
 }
 
-/** One plain line built only from the counts. It is about the detectors, never about the student. */
-export function resultLine(rows: DetectorRow[]): Verdict {
+/** One plain line built only from the counts. It is about the detectors, never about the student.
+ *  It opens with the writing the teacher watched, because that is the test nobody else runs. */
+export function resultLine(rows: DetectorRow[], askFirst: DetectorRow | null = null): Verdict {
+  const unread = rows.length && !rows[0].essay.total ? ` The flagged essay itself was not scored: no paragraph in it has ${MIN_WORDS} words or more.` : "";
   const watchedTotal = rows[0]?.watched.total ?? 0;
   if (!rows.length || watchedTotal < MIN_WATCHED) {
     return {
       kind: "too-little",
       line: "Not enough watched writing to test these detectors.",
-      detail: `Paste at least ${MIN_WATCHED} paragraphs of ${MIN_WORDS} words or more that you saw the student write.`,
+      detail: `Paste at least ${MIN_WATCHED} paragraphs of ${MIN_WORDS} words or more that you saw the student write.${unread}`,
     };
   }
   // A detector that scored too few paragraphs says nothing either way, so it is named and left out.
@@ -81,28 +115,27 @@ export function resultLine(rows: DetectorRow[]): Verdict {
   const left = thin.length && thin.length < rows.length ? ` Left out, too few paragraphs long enough to score: ${thin.map((r) => r.name).join(", ")}.` : "";
   if (left) rows = rows.filter((r) => !thin.includes(r));
   const worst = rows.reduce((a, b) => (rate(b.watched) > rate(a.watched) ? b : a));
-  const watchedFact = `On writing you watched this student do, ${worst.name} flagged ${worst.watched.flagged} of ${worst.watched.total} paragraphs.`;
+  const name = worst.name.replace(/ \(\d{4}\)$/, "");
+  const ours = askFirst && askFirst.watched.total >= MIN_WATCHED ? ` Ask First flagged ${askFirst.watched.flagged} of ${askFirst.watched.total}.` : "";
+  const line = worst.watched.flagged
+    ? `You watched this student write, and ${name} still flagged ${worst.watched.flagged} of ${worst.watched.total} paragraphs.${ours}`
+    : "No detector flagged the writing you watched.";
   if (rows.some((r) => !r.control || r.control.total === 0)) {
     return {
       kind: "no-control",
-      line: watchedFact,
-      detail: "There is no machine-written essay to compare with, so this says nothing yet about a machine.",
+      line,
+      detail: `There is no machine-written essay to compare with, so this says nothing yet about a machine.${left}${unread}`,
     };
   }
   const cannot = cannotTell(rows);
-  const detail = `${watchedFact} A detector counts as able to tell when it flags the machine essay at a rate at least ${CLOSE_GAP * 100} points above the student's watched writing.${left}`;
-  if (cannot.length === rows.length)
-    return { kind: "cannot", line: "These detectors cannot tell this student from a machine.", detail };
+  const rule = ` A detector counts as able to tell when it flags the machine essay at a rate at least ${CLOSE_GAP * 100} points above the student's watched writing.${left}${unread}`;
+  if (cannot.length === rows.length) return { kind: "cannot", line, detail: "These detectors cannot tell this student from a machine." + rule };
   if (cannot.length === 0)
-    return {
-      kind: "can",
-      line: "These detectors flag the machine essay more than this student's watched writing. The gap is in the table.",
-      detail: detail + " This is still not proof about the flagged essay.",
-    };
+    return { kind: "can", line, detail: "All of these detectors flag the machine essay more than this student's watched writing. That is still not proof about the flagged essay." + rule };
   return {
     kind: "mixed",
-    line: `${cannot.length} of ${rows.length} detectors cannot tell this student from a machine.`,
-    detail: detail + ` Cannot tell: ${cannot.map((r) => r.name).join(", ")}.`,
+    line,
+    detail: `${cannot.length} of ${rows.length} detectors cannot tell this student from a machine: ${cannot.map((r) => r.name).join(", ")}.${rule}`,
   };
 }
 

@@ -22,8 +22,22 @@ export function readStream(text: string): Reply {
   throw new Error("The detector Space closed before sending scores.");
 }
 
+// The Space takes 60 paragraphs a call, and a long essay has more. Send them in turn and put the scores back in order.
+export const BATCH = 50;
 export async function scoreParagraphs(host: string, paragraphs: string[], ms = 240_000): Promise<Reply> {
   const signal = AbortSignal.timeout(ms);
+  let all: Reply | undefined;
+  for (let i = 0; i < paragraphs.length; i += BATCH) {
+    const part = paragraphs.slice(i, i + BATCH);
+    const r = await scoreBatch(host, part, signal);
+    if (r.detectors.some((d) => !Array.isArray(d.scores) || d.scores.length !== part.length)) throw new Error("The detector host sent back the wrong number of scores.");
+    all = !all ? r : { ...all, seconds: Math.round((all.seconds + r.seconds) * 100) / 100, detectors: all.detectors.map((d, k) => ({ ...d, scores: [...d.scores, ...r.detectors[k].scores] })) };
+  }
+  if (!all) throw new Error("The detector host was given nothing to score.");
+  return all;
+}
+
+async function scoreBatch(host: string, paragraphs: string[], signal: AbortSignal): Promise<Reply> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (!isSpace(host)) {
     const r = await fetch(`${host}/score`, { method: "POST", headers, body: JSON.stringify({ paragraphs }), signal });

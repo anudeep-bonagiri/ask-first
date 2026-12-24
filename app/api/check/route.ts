@@ -1,5 +1,5 @@
 import { hostAwake, scoreParagraphs } from "@/lib/detectors";
-import { splitParagraphs, countFlags, agreeScores, AGREE, resultLine, checkQuestions, parseJsonArray, TOOLS_QUESTION, MIN_WORDS, type DetectorRow } from "@/lib/core";
+import { splitParagraphs, countFlags, agreeScores, AGREE, looksEnglish, sameText, resultLine, checkQuestions, parseJsonArray, TOOLS_QUESTION, MIN_WORDS, type DetectorRow } from "@/lib/core";
 
 import { makeLimiter, overLimit } from "@/lib/limit";
 
@@ -43,6 +43,11 @@ export async function POST(req: Request) {
   if (!essay || !watched) return Response.json({ error: "Paste both the flagged essay and the watched writing." }, { status: 400 });
   if (essay.length > MAX_CHARS || watched.length > MAX_CHARS)
     return Response.json({ error: `Each text can be at most ${MAX_CHARS} characters.` }, { status: 400 });
+
+  if (sameText(essay, watched))
+    return Response.json({ error: "Both boxes hold the same text. The second needs different writing, something you watched this student do." }, { status: 400 });
+  if (!looksEnglish(essay) || !looksEnglish(watched))
+    return Response.json({ error: "These detectors were made for English, and this does not look like English. A score here would mean nothing, so none was made." }, { status: 400 });
 
   if (overLimit(allowed, req)) return Response.json({ error: "Too many checks from this network. Try again in ten minutes." }, { status: 429 });
 
@@ -107,18 +112,20 @@ export async function POST(req: Request) {
   }
 
   // 3. Questions only the author could answer. Each quote is checked in code.
+  // Claude gets the scored paragraphs, not the page as pasted, so a name or a class at the top never reaches it.
+  const read = parts.essay.kept.length ? parts.essay.kept.join("\n\n") : essay;
   let questions: Part<{ kept: any[]; dropped: any[] }>;
   if (!key) questions = { connected: false, why: `${OFF}, so it wrote no questions.` };
   else {
     try {
       const reply = await claude(
         key,
-        `A teacher will talk with a student about the essay below. Write 8 short questions that only the person who wrote the essay could answer well. Each question is about a choice or a meaning in one sentence: why this example, what a word means here, what was left out, what came before this idea. Never ask about files, timestamps or tools. Never accuse. Quote the sentence exactly as written, copied character for character.\n\nReply with only a JSON array of objects with keys "quote" and "question".\n\nESSAY:\n${essay}`,
+        `A teacher will talk with a student about the essay below. Write 8 short questions that only the person who wrote the essay could answer well. Each question is about a choice or a meaning in one sentence: why this example, what a word means here, what was left out, what came before this idea. Never ask about files, timestamps or tools. Never accuse. Quote the sentence exactly as written, copied character for character.\n\nReply with only a JSON array of objects with keys "quote" and "question".\n\nESSAY:\n${read}`,
         2000,
       );
       const proposed = parseJsonArray(reply);
       questions = proposed
-        ? { connected: true, value: checkQuestions(essay, proposed, 5) }
+        ? { connected: true, value: checkQuestions(read, proposed, 5) }
         : { connected: false, why: "Claude's reply was not a list of questions. Run it again." };
     } catch (e) {
       questions = { connected: false, why: `Claude did not answer, so it wrote no questions. Try again. ${why(e)}`.trim() };
@@ -132,7 +139,7 @@ export async function POST(req: Request) {
     leftOut: { essay: parts.essay.tooShort, watched: parts.watched.tooShort, control: parts.control.tooShort, minWords: MIN_WORDS },
     control: control.connected ? { connected: true } : control,
     detectors,
-    verdict: detectors.connected ? resultLine(detectors.value.rows) : null,
+    verdict: detectors.connected ? resultLine(detectors.value.rows, detectors.value.askFirst) : null,
     questions,
   });
 }
