@@ -17,7 +17,7 @@ This file describes only what runs today.
 
 ## What is not connected yet
 
-- The app has no detector host to call until `DETECTOR_URL` is set. Until then the screen says "not connected" and shows no scores.
+- Scoring runs on a free Hugging Face Space (`space/`), set with `DETECTOR_URL`. It sleeps when nobody uses it, and the first check after that took about 40 seconds. Without `DETECTOR_URL` the screen says "not connected" and shows no scores.
 - The Claude control essay and the essay questions need `ANTHROPIC_API_KEY`. Until then the screen says "not connected" and the plan shows only the fixed first question.
 - Nothing is deployed.
 
