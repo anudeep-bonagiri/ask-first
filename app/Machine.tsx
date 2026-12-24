@@ -22,6 +22,8 @@ export type Lane = { name: string; href?: string };
 // "OpenAI GPT-2 detector (2019)" is "OpenAI GPT-2" at the head of a narrow lane.
 const short = (name: string) => name.replace(/\s*\(\d{4}\)$/, "").replace(/\s+(AI text |ChatGPT )?detector$/i, "").replace(/^OpenAI\s+/, "");
 
+const year = (name: string) => name.match(/\((\d{4})\)$/)?.[1] ?? "";
+
 type Geo = { w: number; h: number; gutter: number; laneW: number; sh: number; barH: number; gap: number; y0: number; y1: number };
 type Outcome = { cut: number; fell: number; through: number; machines: number; people: number; asked: number; askedTotal: number };
 
@@ -37,6 +39,7 @@ export function Machine({
   initialUp = false,
   empty,
   top,
+  note,
   foot,
   onTest,
 }: {
@@ -48,6 +51,7 @@ export function Machine({
   initialUp?: boolean;
   empty?: string; // why there are no slips
   top?: ReactNode;
+  note?: ReactNode; // one line on the floor: why these detectors
   foot?: ReactNode;
   onTest?: () => void;
 }) {
@@ -59,6 +63,7 @@ export function Machine({
   const grip = useRef<HTMLButtonElement>(null);
   const num = useRef<HTMLSpanElement>(null);
   const countN = useRef<HTMLSpanElement>(null);
+  const countP = useRef<HTMLSpanElement>(null);
   const ticksEl = useRef<HTMLDivElement>(null);
   const peek = useRef<HTMLParagraphElement>(null);
   const els = useRef<(HTMLSpanElement | null)[]>([]);
@@ -97,7 +102,7 @@ export function Machine({
       const gutter = wide ? 56 : 30;
       const laneW = (w - gutter - (wide ? 24 : 16)) / Math.max(1, lanes.length);
       const sh = wide ? 14 : 9;
-      const barH = wide ? 96 : 76;
+      const barH = wide ? 96 : 92;
       // The bar lies across the scale and pushes everything under the cutoff down by its own height,
       // so it never covers a slip or a tick. The band under 0.0 is where the fallen slips pile up.
       const gap = barH + sh + 3;
@@ -111,41 +116,53 @@ export function Machine({
 
   const yOf = useCallback((score: number) => (geo ? geo.y0 - score * (geo.y0 - geo.y1) : 0), [geo]);
 
-  // Where each slip sits: at its score, nudged sideways where scores bunch.
+  // Where each slip sits: at its score, inside its own lane, moved sideways so no two overlap.
+  // Width is the paragraph's word count. If a lane is too crowded, every slip gets narrower by the same factor.
   const spots = useMemo(() => {
     if (!geo) return [];
     const k = geo.sh / 9;
-    const out: { x: number; y: number; w: number }[] = new Array(slips.length);
-    lanes.forEach((_, l) => {
-      const placed: { x: number; y: number; w: number }[] = [];
-      const inLane = slips.map((s, i) => ({ s, i })).filter((o) => o.s.lane === l).sort((a, b) => a.s.score - b.s.score || a.i - b.i);
-      const left = geo.gutter + l * geo.laneW + 3;
-      const right = geo.gutter + (l + 1) * geo.laneW - 3;
-      for (const { s, i } of inLane) {
-        const w = Math.round(Math.min(48, Math.max(16, s.words / 3)) * k);
-        const y = yOf(s.score) - geo.sh;
-        const mid = (left + right) / 2 - w / 2;
-        let best = mid;
-        let least = Infinity;
-        for (let n = 0; n < 40; n++) {
-          const x = mid + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 7 * k;
-          if (x < left || x + w > right) continue;
-          let over = 0;
-          for (const p of placed) {
-            if (Math.abs(p.y - y) >= geo.sh + 2) continue;
-            over += Math.max(0, Math.min(x + w, p.x + p.w) + 3 - Math.max(x, p.x));
+    const place = (f: number) => {
+      const out: { x: number; y: number; w: number }[] = new Array(slips.length);
+      let total = 0;
+      lanes.forEach((_, l) => {
+        const placed: { x: number; y: number; w: number }[] = [];
+        const inLane = slips.map((s, i) => ({ s, i })).filter((o) => o.s.lane === l).sort((a, b) => a.s.score - b.s.score || a.i - b.i);
+        const left = geo.gutter + l * geo.laneW + 6;
+        const right = geo.gutter + (l + 1) * geo.laneW - 6;
+        for (const { s, i } of inLane) {
+          const w = Math.max(6, Math.round(Math.min(48, Math.max(16, s.words / 3)) * k * f));
+          const y = yOf(s.score) - geo.sh;
+          const mid = (left + right) / 2 - w / 2;
+          let best = mid;
+          let least = Infinity;
+          for (let n = 0; n < 2 * geo.laneW; n++) {
+            const x = Math.round(mid + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 2);
+            if (x < left || x + w > right) continue;
+            let over = 0;
+            for (const p of placed) {
+              if (Math.abs(p.y - y) >= geo.sh + 2) continue;
+              over += Math.max(0, Math.min(x + w, p.x + p.w) + 2 - Math.max(x, p.x));
+            }
+            if (over < least) {
+              least = over;
+              best = x;
+              if (over === 0) break;
+            }
           }
-          if (over < least) {
-            least = over;
-            best = x;
-            if (over === 0) break;
-          }
+          total += least === Infinity ? 0 : least;
+          placed.push({ x: best, y, w });
+          out[i] = { x: best, y, w };
         }
-        placed.push({ x: best, y, w });
-        out[i] = { x: best, y, w };
-      }
-    });
-    return out;
+      });
+      return { out, total };
+    };
+    let best = place(1);
+    for (const f of [0.85, 0.7, 0.6, 0.5, 0.4, 0.3]) {
+      if (best.total === 0) break;
+      const next = place(f);
+      if (next.total < best.total) best = next;
+    }
+    return best.out;
   }, [geo, slips, lanes, yOf]);
 
   const tally = useCallback(
@@ -173,13 +190,14 @@ export function Machine({
       if (barBg.current) barBg.current.style.translate = t;
       if (barFront.current) barFront.current.style.translate = t;
       if (flood.current) flood.current.style.translate = t;
-      let n = 0;
+      let n = 0, pn = 0;
       slips.forEach((s, i) => {
         const el = els.current[i];
         const spot = spots[i];
         if (!el || !spot) return;
         const f = s.score >= c;
         if (f) n++;
+        if (f && s.kind === "p") pn++;
         const want = f ? "1" : "0";
         if (el.dataset.f !== want) el.dataset.f = want;
       });
@@ -192,8 +210,9 @@ export function Machine({
       });
       if (num.current) num.current.textContent = c.toFixed(2);
       if (countN.current) countN.current.textContent = String(n);
+      if (countP.current) countP.current.textContent = String(pn);
       grip.current?.setAttribute("aria-valuenow", c.toFixed(2));
-      grip.current?.setAttribute("aria-valuetext", `Cutoff ${c.toFixed(2)}. ${n} of ${slips.length} called machine.`);
+      grip.current?.setAttribute("aria-valuetext", `Cutoff ${c.toFixed(2)}. ${n} of ${slips.length} called machine. ${pn} of them written by people.`);
     },
     [geo, slips, spots, yOf],
   );
@@ -494,6 +513,13 @@ export function Machine({
   const ticks = Array.from({ length: 11 }, (_, i) => i / 10);
   const paras = new Set(slips.map((s) => s.para)).size;
   const asked = slips.some((s) => s.kind === "q");
+  const parasOf = (k: Slip["kind"]) => new Set(slips.filter((s) => s.kind === k).map((s) => s.para)).size;
+  const who = [
+    parasOf("q") > 0 ? `${parasOf("q")} from the flagged essay` : "",
+    parasOf("p") > 0 ? `${parasOf("p")} ${variant === "first" ? "by people" : "you watched"}` : "",
+    parasOf("m") > 0 ? `${parasOf("m")} by a machine` : "",
+  ].filter(Boolean).join(", ");
+  const byPeople = variant === "first" ? "of them written by people" : "of them on writing you watched";
   const footnotes = lanes.flatMap((l, i) => (refused[i] > 0 ? [`${short(l.name)} refused ${plural(refused[i], "paragraph", "paragraphs")} as too short, so it has ${plural(slips.filter((s) => s.lane === i).length, "slip", "slips")}.`] : []));
   const makerNote = (
     <>Detector 1, in its maker's own words: “strongly suggested not to use it as a ChatGPT detector for the purposes of making grave allegations of academic misconduct”</>
@@ -510,7 +536,7 @@ export function Machine({
                 <i className="key m" /> Solid: a machine wrote it. <i className="key p" /> Outlined: a person did.{asked && <> <i className="key q" /> Dashed: the flagged essay.</>}
               </>
             ) : (
-              <>Each slip is one paragraph, face down<span className="wide">: {paras} paragraphs, {lanes.length} detectors</span>. The higher it sits, the surer that detector is a machine wrote it.</>
+              <>{paras} real paragraphs, face down: {who}. Higher means that detector is surer a machine wrote it. Wider means a longer paragraph.</>
             )}
           </p>
         )}
@@ -522,12 +548,14 @@ export function Machine({
                   <b>{i + 1}</b>
                   <span className="full">{l.name}</span>
                   <span className="brief">{short(l.name)}</span>
+                  <span className="yr">{year(l.name)}</span>
                 </a>
               ) : (
                 <span className="lane-name">
                   <b>{i + 1}</b>
                   <span className="full">{l.name}</span>
                   <span className="brief">{short(l.name)}</span>
+                  <span className="yr">{year(l.name)}</span>
                 </span>
               )}
             </li>
@@ -538,6 +566,9 @@ export function Machine({
       <div className="scale" ref={scale} style={geo ? { ["--gap" as string]: `${geo.gap}px` } : undefined}>
         <div className="flood" ref={flood} />
         <div className="rules" />
+        <div className="lane-lines" aria-hidden="true">
+          {geo && lanes.slice(1).map((l, i) => <i key={l.name} style={{ left: geo.gutter + (i + 1) * geo.laneW }} />)}
+        </div>
         <div className="ticks" ref={ticksEl} aria-hidden="true" style={geo ? { ["--half" as string]: `${(geo.y0 - geo.y1) / 20}px` } : undefined}>
           {geo &&
             ticks.map((v) => (
@@ -585,6 +616,7 @@ export function Machine({
           >
             <i aria-hidden="true" />
             <span ref={num}>{start.toFixed(2)}</span>
+            <small>Drag ↕</small>
           </button>
           <p className="maker">{makerNote}</p>
           {slips.length > 0 && (
@@ -592,7 +624,12 @@ export function Machine({
               <strong>
                 <span ref={countN}>{t0.flagged}</span> of {slips.length}
               </strong>{" "}
-              <em>slips called machine</em>
+              <em>slips called machine.</em>
+              {t0.people > 0 && (
+                <span className="ofp">
+                  <b ref={countP}>{t0.fell}</b> <em>{byPeople}.</em>
+                </span>
+              )}
             </p>
           )}
         </div>
@@ -602,10 +639,11 @@ export function Machine({
         <div className="floor-main">
           <div className="rest" aria-hidden={faceUp} inert={faceUp}>
             {slips.length > 0 && (
-              <p className="hint">{keys ? "Arrow keys move the line. Press Enter to let go." : "Drag it to where it catches the machine and spares the people. Then let go."}</p>
+              <p className="hint">{keys ? "Arrow keys move the line. Press Enter to let go." : "Drag the bar to where it catches the machine and spares the people. Then let go."}</p>
             )}
             {slips.length > 0 && <p className="tip">Tap a slip to read its paragraph and scores.</p>}
             <p className="maker-floor">{makerNote}</p>
+            {note && <p className="why">{note}</p>}
           </div>
           <div className="result" aria-live="polite">
             {outcome && (

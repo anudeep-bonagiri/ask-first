@@ -152,7 +152,7 @@ export default function Page() {
   );
   const statusLines = status && (status.detectorHost === "awake" && status.claudeKey ? (
     <ul className="status">
-      <li className="ok">Live: detectors and Claude connected</li>
+      <li className="ok">Paste your own and it is scored live by the detectors. Claude writes a machine essay on the same prompt to compare with, and the five questions.</li>
     </ul>
   ) : (
     <ul className="status">
@@ -178,6 +178,7 @@ export default function Page() {
           people="real people's writing"
           initialUp={faceUp}
           onTest={toPaste}
+          note="Why these four: they are open, so anyone can run them again and check. Paid school tools are closed."
           top={
             <div className="top-row">
               <p className="mark">Ask First</p>
@@ -189,7 +190,7 @@ export default function Page() {
             <>
             {statusLines}
             <p className="caption">
-              Sample, not a real student: public texts from <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>. Real paragraphs, and the real scores four open detectors gave them in <a href="/proof">the recorded run</a>.
+              This chart is <a href="/proof">a recorded run</a>, not live. Sample, not a real student: public texts from <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>, with the real scores four open detectors gave them.
             </p>
             </>
           }
