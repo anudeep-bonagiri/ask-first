@@ -464,10 +464,10 @@ export default function Page() {
           </tbody>
         </table>
         <h3>On the harder set it still gets {us.human.flagged} of {us.human.total} real essays wrong</h3>
-        <p>That is why you ask first. This is the older set we chose the rule on, with essays by English learners and GPT-3.5.</p>
+        <p>That is why you ask first. This is the older set I chose the rule on, with essays by English learners and GPT-3.5.</p>
         <table>
           <thead>
-            <tr><th>Essays we chose the rule on</th><th>Machine essays caught</th><th>Real essays wrongly flagged</th><th>English learners wrongly flagged</th></tr>
+            <tr><th>Essays I chose the rule on</th><th>Machine essays caught</th><th>Real essays wrongly flagged</th><th>English learners wrongly flagged</th></tr>
           </thead>
           <tbody>
             {bench.detectors.map((d) => (
@@ -476,10 +476,10 @@ export default function Page() {
           </tbody>
         </table>
         <p className="detail">
-          We compared {bench.split.rules} rules from {bench.split.tried} open detectors on the older set ({us.total} essays, <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>), picked one, then ran it once on the new set
+          I compared {bench.split.rules} rules from {bench.split.tried} open detectors on the older set ({us.total} essays, <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>), picked one, then ran it once on the new set
           ({us.second.total.toLocaleString("en-US")} essays, <a href={GEDE} target="_blank" rel="noopener noreferrer">GEDE</a>). Choosing on random halves of the older set, the same rule won {bench.split.same_rule} of {bench.split.runs} times.
           These are whole essays at a cutoff of {bench.threshold}. Single paragraphs are harder. English learners are part of the real essays, and the {bench.essays - us.total} real essays that GPT-4 polished are left out.
-          The essays are public, so a detector may have seen some of them in training. We did not test paid detectors.
+          The essays are public, so a detector may have seen some of them in training. I did not test paid detectors.
         </p>
       </section>
       <details className="screen about">

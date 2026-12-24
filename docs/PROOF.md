@@ -65,3 +65,29 @@ Exit 0 in 10 s
   'GPTHero (2026)'
 ] secs 9.476 hardware cpu 9.14 worst diff 0.0050 same refusals true
 ```
+
+## 2026-12-24 01:52 PASS command: `node scripts/full.mjs http://localhost:3212`
+Commit: 3b9241a
+Exit 0 in 40 s
+```
+status 200 seconds 40.4 model claude-haiku-5-5
+control essay written, 3 paragraphs scored
+OpenAI GPT-2 detector (2019) essay 3 of 3 | watched 3 of 5 | control 1 of 3
+HC3 ChatGPT detector (2023)  essay 3 of 3 | watched 1 of 5 | control 2 of 3
+Fakespot AI text detector (2025) essay 3 of 3 | watched 3 of 5 | control 3 of 3
+GPTHero (2026)               essay 3 of 3 | watched 2 of 5 | control 2 of 2
+Desklib AI text detector (2025) essay 3 of 3 | watched 1 of 5 | control 3 of 3
+TMR AI text detector (2026)  essay 3 of 3 | watched 4 of 5 | control 3 of 3
+Ask First                    essay 3 of 3 | watched 1 of 5 | control 2 of 2
+result line: {
+  kind: 'mixed',
+  line: '2 of 6 detectors cannot tell this student from a machine.',
+  detail: "On writing you watched this student do, TMR AI text detector (2026) flagged 4 of 5 paragraphs. A detector counts as able to tell when it flags the machine essay at a rate at least 25 points above the student's watched writing. Cannot tell: OpenAI GPT-2 detector (2019), TMR AI text detector (2026)."
+}
+questions kept 5 dropped 3 every quote word for word in the essay true
+ - What did gratitude look like for you before this moment, and what made it hard to reach for?
+ - Why did you choose a lunch invitation as the example, rather than a bigger gesture?
+ - What did this lunch mean to you that the outside observer would likely miss?
+ - How much of the tough time did you want the reader to know about, and why did you keep it general?
+ - When you wrote isolated, did you mean you had no one around, or that you felt unseen by the people who were there?
+```
