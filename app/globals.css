@@ -239,7 +239,8 @@ footer.screen { font-size: 14px; color: var(--soft); }
   .below { padding: 0; max-width: none; }
   .plan { margin: 0; padding: 0; border: 0; }
   .half { max-width: none; border: 0; border-bottom: 1px dashed var(--ink); padding: 0 0 6px; margin: 0 0 8px; }
-  .lines { height: 32px; background: repeating-linear-gradient(transparent 0 15px, var(--ink) 15px 16px); print-color-adjust: exact; -webkit-print-color-adjust: exact; } /* the answer lines print even with background graphics off */
+  .lines { height: 32px; background: none; }
+  .lines::before, .lines::after { content: ""; display: block; height: 16px; border-bottom: 1px solid var(--ink); } /* real borders: Chrome drops some lines drawn as a gradient */
   .half .detail { font-size: 11px; }
   .half li { margin-bottom: 4px; }
   .half p, .half ul, .half ol { margin-block: 5px; }
