@@ -1,0 +1,630 @@
+{
+ "when": "2026-12-25T02:24:57.126Z",
+ "threshold": 0.5,
+ "rows": [
+  {
+   "name": "The US Constitution",
+   "year": 1787,
+   "gutenberg": 5,
+   "paragraphs": 3,
+   "starts": [
+    "We the people of the United States, in Order to form a more perfect Union, estab",
+    "Section 2. The House of Representatives shall be composed of Members chosen ever",
+    "Representatives and direct Taxes shall be apportioned among the several States w"
+   ],
+   "scores": {
+    "OpenAI GPT-2 detector (2019)": [
+     0.015,
+     0.9103,
+     0.012
+    ],
+    "HC3 ChatGPT detector (2023)": [
+     0.9524,
+     0.9498,
+     0.0212
+    ],
+    "Fakespot AI text detector (2025)": [
+     0.753,
+     0.5193,
+     0.2272
+    ],
+    "Vanguard detector (2026)": [
+     0.1713,
+     0.005,
+     0.024
+    ],
+    "Desklib AI text detector (2025)": [
+     0.9396,
+     0.7376,
+     0.547
+    ],
+    "TMR AI text detector (2026)": [
+     0.2412,
+     0.7363,
+     0.0586
+    ]
+   },
+   "detectorsThatFlagged": [
+    "OpenAI GPT-2 detector (2019)",
+    "HC3 ChatGPT detector (2023)",
+    "Fakespot AI text detector (2025)",
+    "Desklib AI text detector (2025)",
+    "TMR AI text detector (2026)"
+   ],
+   "askFirst": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "The Declaration of Independence",
+   "year": 1776,
+   "gutenberg": 1,
+   "paragraphs": 3,
+   "starts": [
+    "When in the Course of human events, it becomes necessary for one people to disso",
+    "We hold these truths to be self-evident, that all men are created equal, that th",
+    "He has refused for a long time, after such dissolutions, to cause others to be e"
+   ],
+   "scores": {
+    "OpenAI GPT-2 detector (2019)": [
+     0.4742,
+     0.0003,
+     0.0126
+    ],
+    "HC3 ChatGPT detector (2023)": [
+     0.0629,
+     0.0052,
+     0.0008
+    ],
+    "Fakespot AI text detector (2025)": [
+     0.4794,
+     0.0318,
+     0.8419
+    ],
+    "Vanguard detector (2026)": [
+     0.5603,
+     0.0476,
+     0.0244
+    ],
+    "Desklib AI text detector (2025)": [
+     0.8994,
+     0.8327,
+     0.2122
+    ],
+    "TMR AI text detector (2026)": [
+     0.3672,
+     0.0347,
+     0.2776
+    ]
+   },
+   "detectorsThatFlagged": [
+    "Fakespot AI text detector (2025)",
+    "Vanguard detector (2026)",
+    "Desklib AI text detector (2025)"
+   ],
+   "askFirst": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "Lincoln's Gettysburg Address",
+   "year": 1863,
+   "gutenberg": 4,
+   "paragraphs": 2,
+   "starts": [
+    "But, in a larger sense, we cannot dedicate. . .we cannot consecrate. . . we cann",
+    "It is for us the living, rather, to be dedicated here to the unfinished work whi"
+   ],
+   "scores": {
+    "OpenAI GPT-2 detector (2019)": [
+     0.0009,
+     0.0077
+    ],
+    "HC3 ChatGPT detector (2023)": [
+     0.0002,
+     0.0002
+    ],
+    "Fakespot AI text detector (2025)": [
+     0.2684,
+     0.537
+    ],
+    "Vanguard detector (2026)": [
+     0.2265,
+     0.0454
+    ],
+    "Desklib AI text detector (2025)": [
+     0.43,
+     0.6799
+    ],
+    "TMR AI text detector (2026)": [
+     0.3367,
+     0.3258
+    ]
+   },
+   "detectorsThatFlagged": [
+    "Fakespot AI text detector (2025)",
+    "Desklib AI text detector (2025)"
+   ],
+   "askFirst": [
+    false,
+    false
+   ]
+  },
+  {
+   "name": "Lincoln's second inaugural",
+   "year": 1865,
+   "gutenberg": 8,
+   "paragraphs": 3,
+   "starts": [
+    "Fellow countrymen: At this second appearing to take the oath of the presidential",
+    "On the occasion corresponding to this four years ago, all thoughts were anxiousl",
+    "One-eighth of the whole population were colored slaves, not distributed generall"
+   ],
+   "scores": {
+    "OpenAI GPT-2 detector (2019)": [
+     0.0016,
+     0.0003,
+     0.005
+    ],
+    "HC3 ChatGPT detector (2023)": [
+     0.0005,
+     0.0004,
+     0.0936
+    ],
+    "Fakespot AI text detector (2025)": [
+     0.2608,
+     0.0617,
+     0.1451
+    ],
+    "Vanguard detector (2026)": [
+     0.3058,
+     0.1582,
+     0.0387
+    ],
+    "Desklib AI text detector (2025)": [
+     0.0073,
+     0.0537,
+     0.031
+    ],
+    "TMR AI text detector (2026)": [
+     0.5133,
+     0.152,
+     0.1488
+    ]
+   },
+   "detectorsThatFlagged": [
+    "TMR AI text detector (2026)"
+   ],
+   "askFirst": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "John F. Kennedy's inaugural",
+   "year": 1961,
+   "gutenberg": 3,
+   "paragraphs": 3,
+   "starts": [
+    "We observe today not a victory of party but a celebration of freedom. . . symbol",
+    "The world is very different now, for man holds in his mortal hands the power to ",
+    "Let the word go forth from this time and place. . .to friend and foe alike. . . "
+   ],
+   "scores": {
+    "OpenAI GPT-2 detector (2019)": [
+     0.0133,
+     0.0208,
+     0.0777
+    ],
+    "HC3 ChatGPT detector (2023)": [
+     0.0002,
+     0.0003,
+     0.0002
+    ],
+    "Fakespot AI text detector (2025)": [
+     0.1089,
+     0.6538,
+     0.5461
+    ],
+    "Vanguard detector (2026)": [
+     0.0251,
+     0.171,
+     0.2448
+    ],
+    "Desklib AI text detector (2025)": [
+     0.4314,
+     0.9729,
+     0.3726
+    ],
+    "TMR AI text detector (2026)": [
+     0.9716,
+     0.9029,
+     0.9654
+    ]
+   },
+   "detectorsThatFlagged": [
+    "Fakespot AI text detector (2025)",
+    "Desklib AI text detector (2025)",
+    "TMR AI text detector (2026)"
+   ],
+   "askFirst": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "The King James Bible, Genesis",
+   "year": 1611,
+   "gutenberg": 10,
+   "paragraphs": 3,
+   "starts": [
+    "1:14 And God said, Let there be lights in the firmament of the heaven to divide ",
+    "1:26 And God said, Let us make man in our image, after our likeness: and let the",
+    "2:4 These are the generations of the heavens and of the earth when they were cre"
+   ],
+   "scores": {
+    "OpenAI GPT-2 detector (2019)": [
+     0.9394,
+     0.9997,
+     0.9992
+    ],
+    "HC3 ChatGPT detector (2023)": [
+     0.9952,
+     0.9841,
+     0.9986
+    ],
+    "Fakespot AI text detector (2025)": [
+     0.9834,
+     0.9902,
+     0.9593
+    ],
+    "Vanguard detector (2026)": [
+     0.9442,
+     0.152,
+     0.1569
+    ],
+    "Desklib AI text detector (2025)": [
+     0.9417,
+     0.8541,
+     0.5772
+    ],
+    "TMR AI text detector (2026)": [
+     0.7181,
+     0.6962,
+     0.6062
+    ]
+   },
+   "detectorsThatFlagged": [
+    "OpenAI GPT-2 detector (2019)",
+    "HC3 ChatGPT detector (2023)",
+    "Fakespot AI text detector (2025)",
+    "Vanguard detector (2026)",
+    "Desklib AI text detector (2025)",
+    "TMR AI text detector (2026)"
+   ],
+   "askFirst": [
+    true,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "Pride and Prejudice",
+   "year": 1813,
+   "gutenberg": 1342,
+   "paragraphs": 3,
+   "starts": [
+    "However little known the feelings or views of such a man may be on his first ent",
+    "“Why, my dear, you must know, Mrs. Long says that Netherfield is taken by a youn",
+    "“But consider your daughters. Only think what an establishment it would be for o"
+   ],
+   "scores": {
+    "OpenAI GPT-2 detector (2019)": [
+     0.7233,
+     0.0299,
+     0.2253
+    ],
+    "HC3 ChatGPT detector (2023)": [
+     0.0131,
+     0.0357,
+     0.001
+    ],
+    "Fakespot AI text detector (2025)": [
+     0.8006,
+     0.8277,
+     0.7478
+    ],
+    "Vanguard detector (2026)": [
+     0.0257,
+     0.973,
+     0.2572
+    ],
+    "Desklib AI text detector (2025)": [
+     0.273,
+     0.3005,
+     0.0446
+    ],
+    "TMR AI text detector (2026)": [
+     0.4917,
+     0.9106,
+     0.3721
+    ]
+   },
+   "detectorsThatFlagged": [
+    "OpenAI GPT-2 detector (2019)",
+    "Fakespot AI text detector (2025)",
+    "Vanguard detector (2026)",
+    "TMR AI text detector (2026)"
+   ],
+   "askFirst": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "A Tale of Two Cities",
+   "year": 1859,
+   "gutenberg": 98,
+   "paragraphs": 3,
+   "starts": [
+    "It was the best of times, it was the worst of times, it was the age of wisdom, i",
+    "There were a king with a large jaw and a queen with a plain face, on the throne ",
+    "It was the year of Our Lord one thousand seven hundred and seventy-five. Spiritu"
+   ],
+   "scores": {
+    "OpenAI GPT-2 detector (2019)": [
+     0.172,
+     0.5024,
+     0.0021
+    ],
+    "HC3 ChatGPT detector (2023)": [
+     0.002,
+     0.1524,
+     0.0016
+    ],
+    "Fakespot AI text detector (2025)": [
+     0.3267,
+     0.8803,
+     0.0014
+    ],
+    "Vanguard detector (2026)": [
+     0.0179,
+     0.3108,
+     0.0124
+    ],
+    "Desklib AI text detector (2025)": [
+     0.4585,
+     0.3748,
+     0.001
+    ],
+    "TMR AI text detector (2026)": [
+     0.0816,
+     0.4879,
+     0.02
+    ]
+   },
+   "detectorsThatFlagged": [
+    "OpenAI GPT-2 detector (2019)",
+    "Fakespot AI text detector (2025)"
+   ],
+   "askFirst": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "Moby-Dick",
+   "year": 1851,
+   "gutenberg": 2701,
+   "paragraphs": 3,
+   "starts": [
+    "Call me Ishmael. Some years ago—never mind how long precisely—having little or n",
+    "There now is your insular city of the Manhattoes, belted round by wharves as Ind",
+    "Circumambulate the city of a dreamy Sabbath afternoon. Go from Corlears Hook to "
+   ],
+   "scores": {
+    "OpenAI GPT-2 detector (2019)": [
+     0.0002,
+     0.8231,
+     0.0022
+    ],
+    "HC3 ChatGPT detector (2023)": [
+     0.0004,
+     0.0004,
+     0.0004
+    ],
+    "Fakespot AI text detector (2025)": [
+     0.0014,
+     0.0867,
+     0.0226
+    ],
+    "Vanguard detector (2026)": [
+     0.049,
+     0.1434,
+     0.2348
+    ],
+    "Desklib AI text detector (2025)": [
+     0.0021,
+     0.025,
+     0.006
+    ],
+    "TMR AI text detector (2026)": [
+     0.0135,
+     0.1466,
+     0.0416
+    ]
+   },
+   "detectorsThatFlagged": [
+    "OpenAI GPT-2 detector (2019)"
+   ],
+   "askFirst": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "Alice in Wonderland",
+   "year": 1865,
+   "gutenberg": 11,
+   "paragraphs": 3,
+   "starts": [
+    "Alice was beginning to get very tired of sitting by her sister on the bank, and ",
+    "So she was considering in her own mind (as well as she could, for the hot day ma",
+    "There was nothing so very remarkable in that; nor did Alice think it so very muc"
+   ],
+   "scores": {
+    "OpenAI GPT-2 detector (2019)": [
+     0.0282,
+     0.1204,
+     0.0559
+    ],
+    "HC3 ChatGPT detector (2023)": [
+     0.8314,
+     0.0695,
+     0.0225
+    ],
+    "Fakespot AI text detector (2025)": [
+     0.8083,
+     0.7543,
+     0.734
+    ],
+    "Vanguard detector (2026)": [
+     0.0636,
+     0.0635,
+     0.0447
+    ],
+    "Desklib AI text detector (2025)": [
+     0.158,
+     0.174,
+     0.0553
+    ],
+    "TMR AI text detector (2026)": [
+     0.8679,
+     0.8438,
+     0.131
+    ]
+   },
+   "detectorsThatFlagged": [
+    "HC3 ChatGPT detector (2023)",
+    "Fakespot AI text detector (2025)",
+    "TMR AI text detector (2026)"
+   ],
+   "askFirst": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "Sherlock Holmes, A Scandal in Bohemia",
+   "year": 1891,
+   "gutenberg": 1661,
+   "paragraphs": 3,
+   "starts": [
+    "To Sherlock Holmes she is always the woman. I have seldom heard him mention her ",
+    "I had seen little of Holmes lately. My marriage had drifted us away from each ot",
+    "One night—it was on the twentieth of March, 1888—I was returning from a journey "
+   ],
+   "scores": {
+    "OpenAI GPT-2 detector (2019)": [
+     0.1591,
+     0.0003,
+     0.0006
+    ],
+    "HC3 ChatGPT detector (2023)": [
+     0.0004,
+     0.0003,
+     0.0007
+    ],
+    "Fakespot AI text detector (2025)": [
+     0.028,
+     0.0797,
+     0.2278
+    ],
+    "Vanguard detector (2026)": [
+     0.27,
+     0.0092,
+     0.1666
+    ],
+    "Desklib AI text detector (2025)": [
+     0.0044,
+     0.0033,
+     0.2784
+    ],
+    "TMR AI text detector (2026)": [
+     0.0183,
+     0.0329,
+     0.045
+    ]
+   },
+   "detectorsThatFlagged": [],
+   "askFirst": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "Frankenstein",
+   "year": 1818,
+   "gutenberg": 84,
+   "paragraphs": 3,
+   "starts": [
+    "You will rejoice to hear that no disaster has accompanied the commencement of an",
+    "I am already far north of London, and as I walk in the streets of Petersburgh, I",
+    "These reflections have dispelled the agitation with which I began my letter, and"
+   ],
+   "scores": {
+    "OpenAI GPT-2 detector (2019)": [
+     0.213,
+     0.0002,
+     0.948
+    ],
+    "HC3 ChatGPT detector (2023)": [
+     0.0006,
+     0.001,
+     0.0004
+    ],
+    "Fakespot AI text detector (2025)": [
+     0.9375,
+     0.9927,
+     0.0199
+    ],
+    "Vanguard detector (2026)": [
+     0.2493,
+     0.1402,
+     0.017
+    ],
+    "Desklib AI text detector (2025)": [
+     0.2939,
+     0.0434,
+     0.0072
+    ],
+    "TMR AI text detector (2026)": [
+     0.9623,
+     0.656,
+     0.0325
+    ]
+   },
+   "detectorsThatFlagged": [
+    "OpenAI GPT-2 detector (2019)",
+    "Fakespot AI text detector (2025)",
+    "TMR AI text detector (2026)"
+   ],
+   "askFirst": [
+    false,
+    false,
+    false
+   ]
+  }
+ ]
+}

@@ -5,6 +5,7 @@ import sampleRun from "@/lib/sample.json";
 import finished from "@/lib/finished.json";
 import benchRun from "@/spike/out/bench.json";
 import singleRun from "@/spike/out/paragraphs.json";
+import famous from "@/spike/out/famous.json";
 import { AGREE, cannotTell, CLOSE_GAP, shown } from "@/lib/core";
 import questions from "@/lib/questions.json";
 import { Machine, refusalNotes, type Slip, type Lane } from "./Machine";
@@ -63,6 +64,10 @@ const SAMPLE: Record<SampleKey, { kind: Slip["kind"]; plain: string; label: (i: 
   machine: { kind: "m", plain: "the machine essay", label: (i, n) => `A machine wrote this. GPT-3.5 essay, paragraph ${i} of ${n}.` },
 };
 const SAMPLE_KEYS = Object.keys(SAMPLE) as SampleKey[];
+// Twelve famous old texts through the same detectors, spike/famous.mjs. A text is accused when one of its passages is flagged.
+const oursAccused = famous.rows.filter((r) => r.askFirst.some(Boolean)).length;
+const openaiAccused = famous.rows.filter((r) => r.detectorsThatFlagged.some((d) => d.startsWith("OpenAI"))).length;
+const constitution = famous.rows[0];
 // The model behind a score. Vanguard runs inside an open tool, credited with its link in the About section.
 const modelId = (id: string) => (id === "blueturboguy07/gpthero" ? "ShantanuT01/vanguard-ai-text-detector" : id);
 const wordCount = (t: string) => t.split(/\s+/).filter(Boolean).length;
@@ -386,6 +391,24 @@ export default function Page() {
       )}
 
       <div className="rest">
+        <section className="screen bench" id="famous">
+          <h2>{constitution.detectorsThatFlagged.length} of 6 AI detectors say the US Constitution was written by AI</h2>
+          <p>
+            I gave the same six detectors twelve famous texts, all written long before ChatGPT. OpenAI&rsquo;s own detector, from 2019, accused {openaiAccused}. Ask First accused {oursAccused}, the Bible.
+          </p>
+          <table>
+            <thead>
+              <tr><th>Famous text</th><th>Detectors that accused it, of 6</th><th>Ask First</th></tr>
+            </thead>
+            <tbody>
+              {famous.rows.map((r) => (
+                <tr key={r.name}><th scope="row">{r.name}, {r.year}</th><td>{r.detectorsThatFlagged.length}</td><td>{r.askFirst.some(Boolean) ? "wrong" : "clear"}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="detail">Up to three passages of each, one run on December 24, list chosen before the run. One flagged passage counts as accused. The detectors have surely seen these texts in training, so this shows how they misfire. It is not an accuracy test.</p>
+        </section>
+
         <section className="screen bench" id="bench">
           <h2>It still wrongly flags {us.human.flagged} of {us.human.total} real essays</h2>
           <p>
