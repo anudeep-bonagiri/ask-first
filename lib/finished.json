@@ -1,0 +1,335 @@
+{
+ "model": "claude-haiku-5-5",
+ "toolsQuestion": "Which tools did you use while writing this? Include spell check, grammar checkers such as Grammarly, translation, and anything else.",
+ "paragraphs": {
+  "essay": [
+   "Gratitude has not always come easily to me. I tend to focus on what I don’t have rather than what I do. But there was one moment that changed my perspective forever. A friend of mine surprised me one day by taking me out to lunch. This may sound like a small thing, but it meant the world to me.",
+   "I was going through a tough time at that point in my life. I was feeling isolated and discouraged. But that simple act of kindness from my friend lifted me up and made me feel seen and appreciated. It made me realize that even though I didn’t have everything I wanted, I did have people who cared about me.",
+   "Since then, I’ve made a conscious effort to be more grateful for the people and experiences in my life. I’ve started to focus on what I have instead of what I lack. This has had a profound effect on my motivation and outlook. I’m more optimistic about the future, more willing to take risks, and more resilient in the face of setbacks."
+  ],
+  "watched": [
+   "I prefer to cook at home. First of all, it is cheaper and safer than the restaurant. Because I can buy the things needed for cooking, and I can make sure that they are clean and fresh. Second, making a good dinner helps me obtain a sense of achievement. On every Spring festival, I always make dinner for my whole family, they always think that the meal is delicious and we can chat freely around the table. I am really proud of it and I think it can improve the relationship between my family and me.",
+   "The place I would like to visit most is the outer space，the place where most of the physical laws on the earth do not apply. It is interesting to see everything floating in the air. And the term “in the air” should also be modified simply because there is no air anyway. It is interesting to walk the distance in a whole new style. And it is interesting to see the mother planet from a whole new angle. This big blue crystal sphere，from the pictures taken by those astronauts, the sight is marvelous. And I am dying to see this big blue ball in this style.",
+   "I imagine my life ten years in the future to be free. My life will be different in one way from now that I don’t have to be tied to a job. I can travel around the world, go anywhere, see different things, meet different people, broaden my horizon and thus feel the world. I don’t have to confine myself to just one place. I can go to France, South Africa, South America and Islands in the Pacific. In addition, I can be a freelancer, live on my royalties. I will have plenty of time to write novels and read all the masterpieces. This is what I imagine my life will be in ten years.",
+   "Personally, I would like to say that the school which is very impressive to me is Beijing University. It is one of the most famous universities in China. There are a couple of reasons to name. The first reason I wanna say is it’s beautiful, when I’m free, I can walk in the woods, smell the grass and flowers, listen to the birds singing, all of these make me feel relaxed. The second reason is there are a lot of foreigners, so I can make friends with them, we can have a get together, we discuss, we talk, we laugh, all of these make my life funny. So that’s why Beijing University is very impressive to me.",
+   "I believe that I will follow my interest. I'm not saying that studying a subject for job opportunities is wrong, it's just that I'm not that kind of person. Me myself want to be a scientist in the future, and following my own interests are rather important, because doing research can be tedious or frustrating in many situations, and my interests may be the only thing to keep me going on and on. If you are only driven by profit, it's likely that you will abandon your current subject once it seems not so profitable, and that's clearly not good for the development of science."
+  ],
+  "control": [
+   "Last winter, my family's car broke down on a icy highway at night, miles from the nearest town. My phone battery was nearly dead, and I remember feeling a cold fear settle in my chest as my dad tried the engine again and again without success. Then headlights appeared behind us. A woman in a small blue truck pulled over, rolled down her window, and asked if we needed help. She had jumper cables, a thermos of hot cocoa, and a calm patience that made the situation feel manageable.",
+   "She stayed with us for almost an hour, waiting until the engine finally turned over. When my dad tried to thank her and offer money, she simply shook her head and said someone had once done the same for her mother. Then she drove away into the dark, and we never learned her name.",
+   "I think about her often. Her kindness reminded me that strangers can be a source of hope, and that a small act of generosity can matter enormously to someone in need. Since that night, I have tried to stop when I see someone struggling, even when it is inconvenient. I am grateful to her for showing me what that looks like, and grateful that I was there to receive it."
+  ]
+ },
+ "leftOut": {
+  "essay": 0,
+  "watched": 0,
+  "control": 0,
+  "minWords": 30
+ },
+ "control": {
+  "connected": true
+ },
+ "detectors": {
+  "connected": true,
+  "value": {
+   "threshold": 0.5,
+   "seconds": 7.01,
+   "list": [
+    {
+     "id": "openai-community/roberta-base-openai-detector",
+     "name": "OpenAI GPT-2 detector (2019)",
+     "license": "MIT",
+     "warning": "Its own model card: it is strongly suggested not to use it as a ChatGPT detector for the purposes of making grave allegations of academic misconduct.",
+     "essay": [
+      0.6178,
+      0.6185,
+      0.9991
+     ],
+     "watched": [
+      0.845,
+      0.0121,
+      0.0288,
+      0.9992,
+      0.6938
+     ],
+     "control": [
+      0.0031,
+      0.2333,
+      0.8925
+     ]
+    },
+    {
+     "id": "Hello-SimpleAI/chatgpt-detector-roberta",
+     "name": "HC3 ChatGPT detector (2023)",
+     "license": "none stated on the model card",
+     "warning": "Trained on question-and-answer text from early ChatGPT, not on student essays.",
+     "essay": [
+      0.9533,
+      0.9957,
+      0.9706
+     ],
+     "watched": [
+      0.9098,
+      0.1941,
+      0.0123,
+      0.0165,
+      0.0197
+     ],
+     "control": [
+      0.8852,
+      0.7509,
+      0.091
+     ]
+    },
+    {
+     "id": "fakespot-ai/roberta-base-ai-text-detection-v1",
+     "name": "Fakespot AI text detector (2025)",
+     "license": "Apache-2.0",
+     "warning": "Its own model card: accuracy and performance generally improve with longer text inputs.",
+     "essay": [
+      0.9937,
+      0.9995,
+      0.9999
+     ],
+     "watched": [
+      0.8159,
+      0.2152,
+      0.1324,
+      0.5824,
+      0.5924
+     ],
+     "control": [
+      0.9999,
+      0.999,
+      0.9997
+     ]
+    },
+    {
+     "id": "blueturboguy07/gpthero",
+     "name": "Vanguard detector (2026)",
+     "license": "MIT",
+     "warning": "Its own readme: do not use one result as the only evidence against a person.",
+     "essay": [
+      0.5457,
+      0.9808,
+      0.995
+     ],
+     "watched": [
+      0.6564,
+      0.005,
+      0.177,
+      0.8438,
+      0.0461
+     ],
+     "control": [
+      0.995,
+      0.9794,
+      0.9842
+     ]
+    },
+    {
+     "id": "desklib/ai-text-detector-v1.01",
+     "name": "Desklib AI text detector (2025)",
+     "license": "MIT",
+     "warning": "Trained on the public RAID data, not on student essays.",
+     "essay": [
+      0.9999,
+      0.9996,
+      0.9999
+     ],
+     "watched": [
+      0.784,
+      0.0635,
+      0.0981,
+      0.2497,
+      0.1358
+     ],
+     "control": [
+      0.9996,
+      0.977,
+      0.9995
+     ]
+    },
+    {
+     "id": "Oxidane/tmr-ai-text-detector",
+     "name": "TMR AI text detector (2026)",
+     "license": "MIT",
+     "warning": "Its own model card: may have higher false positive rates on casual conversation, short text, or domains not seen during training.",
+     "essay": [
+      0.9826,
+      0.9841,
+      0.9869
+     ],
+     "watched": [
+      0.977,
+      0.6677,
+      0.0288,
+      0.5932,
+      0.9059
+     ],
+     "control": [
+      0.9853,
+      0.9762,
+      0.9823
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "name": "OpenAI GPT-2 detector (2019)",
+     "essay": {
+      "flagged": 3,
+      "total": 3
+     },
+     "watched": {
+      "flagged": 3,
+      "total": 5
+     },
+     "control": {
+      "flagged": 1,
+      "total": 3
+     }
+    },
+    {
+     "name": "HC3 ChatGPT detector (2023)",
+     "essay": {
+      "flagged": 3,
+      "total": 3
+     },
+     "watched": {
+      "flagged": 1,
+      "total": 5
+     },
+     "control": {
+      "flagged": 2,
+      "total": 3
+     }
+    },
+    {
+     "name": "Fakespot AI text detector (2025)",
+     "essay": {
+      "flagged": 3,
+      "total": 3
+     },
+     "watched": {
+      "flagged": 3,
+      "total": 5
+     },
+     "control": {
+      "flagged": 3,
+      "total": 3
+     }
+    },
+    {
+     "name": "Vanguard detector (2026)",
+     "essay": {
+      "flagged": 3,
+      "total": 3
+     },
+     "watched": {
+      "flagged": 2,
+      "total": 5
+     },
+     "control": {
+      "flagged": 3,
+      "total": 3
+     }
+    },
+    {
+     "name": "Desklib AI text detector (2025)",
+     "essay": {
+      "flagged": 3,
+      "total": 3
+     },
+     "watched": {
+      "flagged": 1,
+      "total": 5
+     },
+     "control": {
+      "flagged": 3,
+      "total": 3
+     }
+    },
+    {
+     "name": "TMR AI text detector (2026)",
+     "essay": {
+      "flagged": 3,
+      "total": 3
+     },
+     "watched": {
+      "flagged": 4,
+      "total": 5
+     },
+     "control": {
+      "flagged": 3,
+      "total": 3
+     }
+    }
+   ],
+   "askFirst": {
+    "name": "Ask First",
+    "essay": {
+     "flagged": 3,
+     "total": 3
+    },
+    "watched": {
+     "flagged": 1,
+     "total": 5
+    },
+    "control": {
+     "flagged": 3,
+     "total": 3
+    }
+   }
+  }
+ },
+ "verdict": {
+  "kind": "mixed",
+  "line": "You watched this student write, and the TMR detector still flagged 4 of 5 paragraphs. Ask First flagged 1 of 5.",
+  "detail": "2 of 6 detectors cannot tell this student from a machine: OpenAI GPT-2 detector (2019), TMR AI text detector (2026). A detector counts as able to tell when it flags the machine essay at a rate at least 25 points above the student's watched writing."
+ },
+ "questions": {
+  "connected": true,
+  "value": {
+   "kept": [
+    {
+     "quote": "Gratitude has not always come easily to me.",
+     "question": "What did gratitude look like for you before this change, and what made it hard to feel?"
+    },
+    {
+     "quote": "I tend to focus on what I don’t have rather than what I do.",
+     "question": "When you say you focus on what you don't have, what kinds of things were you usually thinking about?"
+    },
+    {
+     "quote": "But there was one moment that changed my perspective forever.",
+     "question": "Why did you choose the word \"forever\" here, and do you feel the change has actually lasted?"
+    },
+    {
+     "quote": "This may sound like a small thing, but it meant the world to me.",
+     "question": "Why did you include this lunch instead of a bigger event, and what made it feel large to you at the time?"
+    },
+    {
+     "quote": "I was going through a tough time at that point in my life.",
+     "question": "What was the tough time, and why did you leave it unnamed in the essay?"
+    }
+   ],
+   "dropped": [
+    {
+     "quote": "It made me realize that even though I didn’t have everything I wanted, I did have people who cared about me.",
+     "question": "What did you want at that point that you felt you were missing?",
+     "reason": "Only 5 questions fit on the page."
+    },
+    {
+     "quote": "I’ve started to focus on what I have instead of what I lack.",
+     "question": "What concrete habit did you use to shift your focus, and how did you know it was working?",
+     "reason": "Only 5 questions fit on the page."
+    },
+    {
+     "quote": "I’m more optimistic about the future, more willing to take risks, and more resilient in the face of setbacks.",
+     "question": "Which of these three changes came first for you, and can you give an example of taking a risk you wouldn't have taken before?",
+     "reason": "Only 5 questions fit on the page."
+    }
+   ]
+  }
+ }
+}

@@ -1,5 +1,5 @@
 import { hostAwake, scoreParagraphs } from "@/lib/detectors";
-import { splitParagraphs, countFlags, agreeScores, AGREE, looksEnglish, sameText, resultLine, checkQuestions, parseJsonArray, TOOLS_QUESTION, MIN_WORDS, type DetectorRow } from "@/lib/core";
+import { splitParagraphs, countFlags, agreeScores, AGREE, looksEnglish, sameText, shown, resultLine, checkQuestions, parseJsonArray, TOOLS_QUESTION, MIN_WORDS, type DetectorRow } from "@/lib/core";
 
 import { makeLimiter, overLimit } from "@/lib/limit";
 
@@ -87,7 +87,7 @@ export async function POST(req: Request) {
       const d = await scoreParagraphs(host, all);
       const a = parts.essay.kept.length;
       const b = a + parts.watched.kept.length;
-      const list = (d.detectors as any[]).map((x) => {
+      const list = (d.detectors as any[]).map(shown).map((x) => {
         if (!Array.isArray(x.scores) || x.scores.length !== all.length) throw new Error("The detector host sent back the wrong number of scores.");
         return {
           id: x.id, name: x.name, license: x.license, warning: x.warning,

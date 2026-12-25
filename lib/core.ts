@@ -70,7 +70,7 @@ export function sameText(essay: string, watched: string): boolean {
 
 export type Count = { flagged: number; total: number };
 
-/** A null score means the detector refused the paragraph (GPTHero needs 250 characters). It is left out, never counted as unflagged. */
+/** A null score means the detector refused the paragraph (Vanguard needs 250 characters). It is left out, never counted as unflagged. */
 export function countFlags(scores: (number | null)[], threshold: number): Count {
   const given = scores.filter((s): s is number => s !== null);
   return { flagged: given.filter((s) => s >= threshold).length, total: given.length };
@@ -87,6 +87,9 @@ export function agreeScores(all: ((number | null)[] | undefined)[]): (number | n
     return at.some((x) => x === null) ? null : Math.min(...(at as number[]));
   });
 }
+
+/** On screen a detector goes by the name of the model it runs. GPTHero runs the open Vanguard model, and the About section credits both. */
+export const shown = <T extends { name: string }>(d: T): T => ({ ...d, name: d.name.replace("GPTHero", "Vanguard detector") });
 
 export type DetectorRow = { name: string; essay: Count; watched: Count; control: Count | null };
 export type Verdict = { kind: "cannot" | "can" | "mixed" | "no-control" | "too-little"; line: string; detail: string };

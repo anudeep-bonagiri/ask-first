@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import sample from "@/lib/sample.json";
-import bench from "@/spike/out/bench.json";
-import single from "@/spike/out/paragraphs.json";
-import { AGREE, cannotTell, CLOSE_GAP } from "@/lib/core";
+import sampleRun from "@/lib/sample.json";
+import finished from "@/lib/finished.json";
+import benchRun from "@/spike/out/bench.json";
+import singleRun from "@/spike/out/paragraphs.json";
+import { AGREE, cannotTell, CLOSE_GAP, shown } from "@/lib/core";
 import questions from "@/lib/questions.json";
 import { Machine, refusalNotes, type Slip, type Lane } from "./Machine";
 
@@ -25,11 +26,14 @@ type Result = {
 };
 type Status = { claudeKey: boolean; detectorHost: string };
 
+const sample = { ...sampleRun, detectors: sampleRun.detectors.map(shown), more: sampleRun.more.map(shown) };
+const bench = { ...benchRun, detectors: benchRun.detectors.map(shown) };
+const single = { ...singleRun, detectors: singleRun.detectors.map(shown) };
 const count = (c: Count) => `${c.flagged} of ${c.total}`;
 // Our rule first, then the detectors on their own, best first. Worked out by spike/claims.py.
 const [us] = bench.detectors;
 const [one] = single.detectors; // the same rule on single paragraphs, spike/paragraphs.py
-const oneGpthero = single.detectors.find((d) => d.id === "blueturboguy07/gpthero")!;
+const oneVanguard = single.detectors.find((d) => d.id === "blueturboguy07/gpthero")!;
 const n = (x: number) => x.toLocaleString("en-US");
 const ours = bench.detectors.filter((d) => AGREE.includes(d.id));
 const PASTE = "Paste your own essay";
@@ -60,7 +64,7 @@ const SAMPLE: Record<SampleKey, { kind: Slip["kind"]; plain: string; label: (i: 
 };
 const SAMPLE_KEYS = Object.keys(SAMPLE) as SampleKey[];
 const wordCount = (t: string) => t.split(/\s+/).filter(Boolean).length;
-const repo = (d: { name: string; id: string }) => (d.name.startsWith("GPTHero") ? `https://github.com/${d.id}` : `https://huggingface.co/${d.id}`);
+const repo = (d: { name: string; id: string }) => (d.id === "blueturboguy07/gpthero" ? `https://github.com/${d.id}` : `https://huggingface.co/${d.id}`);
 
 // One slip per paragraph per detector. A null score is a refusal: no slip, and the lane says so.
 function toSlips(groups: { key: string; kind: Slip["kind"]; paragraphs: string[]; label: (i: number, n: number) => string; scores: (number | null)[][] }[]): Slip[] {
@@ -120,6 +124,8 @@ export default function Page() {
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
+  const [saved, setSaved] = useState(false); // the result on screen is the saved one
+  const answer = useRef<HTMLElement>(null);
   const [faceUp, setFaceUp] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const aboutRef = useRef<HTMLDetailsElement>(null);
@@ -144,6 +150,7 @@ export default function Page() {
     setSeconds(0);
     setError("");
     setResult(null);
+    setSaved(false);
     try {
       const r = await fetch("/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ essay, watched, prompt }) });
       const d = await r.json();
@@ -153,6 +160,15 @@ export default function Page() {
       setError("The server did not answer. Nothing was saved. Try again.");
     }
     setBusy(false);
+  }
+
+  // One real check, saved, so nobody has to find two texts and wait to see what comes out.
+  function seeFinished() {
+    setError("");
+    setSaved(true);
+    setResult(finished as unknown as Result);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => requestAnimationFrame(() => answer.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" })));
   }
 
   function toPaste() {
@@ -202,6 +218,7 @@ export default function Page() {
       <div className="below">
       <form onSubmit={run} className="screen" ref={formRef} id="paste">
         <h2>{PASTE}</h2>
+        {!busy && !result && <p className="handy">Nothing to paste? <button type="button" className="link" onClick={seeFinished}>See a finished check</button></p>}
         <label>
           <b>1. The flagged essay</b>
           <span>Take the student's name out first. We save nothing. The text goes to Hugging Face for the scores and to Anthropic for the questions.</span>
@@ -225,8 +242,9 @@ export default function Page() {
 
       {result && (
         <>
-          <section className="screen">
+          <section className="screen" ref={answer}>
             <h2>What the detectors did</h2>
+            {saved && <p className="detail">A finished check from December 24, saved as it came back. Public essays, not a real student: a machine essay as the flagged one, and five paragraphs by English learners as the watched writing.</p>}
             {det ? (
               <>
                 <p className={`verdict ${result.verdict?.kind}`}>{result.verdict?.line}</p>
@@ -260,7 +278,7 @@ export default function Page() {
                   <tbody>
                     {det.askFirst && (
                       <tr className="us">
-                        <th>Ask First<small>Flagged only when GPTHero, Desklib and TMR all agree. In our test it still wrongly flagged {one.human.flagged} of {one.human.total} real paragraphs.</small></th>
+                        <th>Ask First<small>Flagged only when Vanguard, Desklib and TMR all agree. In our test it still wrongly flagged {one.human.flagged} of {one.human.total} real paragraphs.</small></th>
                         <td><strong>{count(det.askFirst.essay)}</strong></td>
                         <td><strong>{count(det.askFirst.watched)}</strong></td>
                         <td>{det.askFirst.control ? <strong>{count(det.askFirst.control)}</strong> : <em>no essay</em>}</td>
@@ -448,7 +466,7 @@ export default function Page() {
               </li>
             ))}
           </ul>
-          <p>GPTHero refuses paragraphs under 250 characters. Those are shown as too short, never as cleared.</p>
+          <p>Vanguard is run through <a href="https://github.com/blueturboguy07/gpthero" target="_blank" rel="noopener noreferrer">GPTHero</a>, an open tool that adds nine counts of writing style to the Vanguard model. It refuses paragraphs under 250 characters. Those are shown as too short, never as cleared.</p>
 
           <h3>Where your text goes</h3>
           <p>
@@ -456,7 +474,7 @@ export default function Page() {
           </p>
 
           <h3>The rules</h3>
-          <p>Ask First flags a paragraph only when GPTHero, Desklib and TMR all flag it.</p>
+          <p>Ask First flags a paragraph only when Vanguard, Desklib and TMR all flag it.</p>
           <p>A paragraph is flagged at a machine score of {sample.threshold} or more. Paragraphs under 30 words are left out, because detectors are least reliable on short text.</p>
           <p>A detector counts as able to tell when it flags the machine essay at a rate at least {CLOSE_GAP * 100} points above the watched writing. That rule is this page's own choice. It is not from a paper.</p>
           <p>
@@ -476,7 +494,7 @@ export default function Page() {
             GEDE also draws on 402 argument essays that need their own download. I did not score those.
           </p>
           <p>
-            For the paragraph test I cut the first set the way this page cuts your text and changed nothing in the rule. The {one.human.refused + one.machine.refused} paragraphs GPTHero refused as too short are not counted. On the same real paragraphs GPTHero alone wrongly flags {oneGpthero.human.flagged}. These are the essays the rule was chosen on, so it is not a test on new writing.
+            For the paragraph test I cut the first set the way this page cuts your text and changed nothing in the rule. The {one.human.refused + one.machine.refused} paragraphs Vanguard refused as too short are not counted. On the same real paragraphs Vanguard alone wrongly flags {oneVanguard.human.flagged}. These are the essays the rule was chosen on, so it is not a test on new writing.
           </p>
           <p>
             The cutoff is {bench.threshold} everywhere. I did not test paid detectors. All of these essays are public, so a detector may have seen some of them in training.

@@ -10,10 +10,10 @@ This file describes only what runs today.
   - `openai-community/roberta-base-openai-detector` (MIT). Its own model card says not to use it for "grave allegations of academic misconduct".
   - `Hello-SimpleAI/chatgpt-detector-roberta` (no license stated on its card).
   - `fakespot-ai/roberta-base-ai-text-detection-v1` (Apache-2.0).
-  - [GPTHero](https://github.com/blueturboguy07/gpthero) (MIT, December 2026). Its detector code is copied unchanged into `space/gpthero/` with its license. It runs the open Vanguard model (`ShantanuT01/vanguard-ai-text-detector`, MIT) plus nine writing-style counts. It refuses text under 250 characters, and the page says "too short" instead of counting that as cleared. Its rewriting tool is not included.
+  - Vanguard, run through [GPTHero](https://github.com/blueturboguy07/gpthero) (MIT, December 2026). The page shows it under the name of the model it runs. Its detector code is copied unchanged into `space/gpthero/` with its license. It runs the open Vanguard model (`ShantanuT01/vanguard-ai-text-detector`, MIT) plus nine writing-style counts. It refuses text under 250 characters, and the page says "too short" instead of counting that as cleared. Its rewriting tool is not included.
   - [Desklib](https://huggingface.co/desklib/ai-text-detector-v1.01) (MIT).
   - [TMR](https://huggingface.co/Oxidane/tmr-ai-text-detector) (MIT).
-- **Ask First's own check.** A paragraph counts as flagged by Ask First only when GPTHero, Desklib and TMR all flag it (`agreeScores` in `lib/core.ts`).
+- **Ask First's own check.** A paragraph counts as flagged by Ask First only when Vanguard, Desklib and TMR all flag it (`agreeScores` in `lib/core.ts`).
 - **Two essay tests.** `spike/claims.py` works out every number the page claims (`spike/out/bench.txt`).
   - I compared 213 rules from nine open detectors on 658 essays from Liang et al. 2023 and picked one. It gets 609 right. The best single detector gets 581. It wrongly flags 39 of 306 real essays instead of 74, and misses 10 of 352 machine essays instead of 3.
   - It also flags 90 of the 91 real essays in that set that GPT-4 had polished, so it cannot tell a polished essay from a machine one.

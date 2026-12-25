@@ -103,6 +103,7 @@ nav a { display: grid; place-items: center; min-width: 44px; min-height: 44px; p
 button { font: 600 16px/1 var(--body); color: inherit; cursor: pointer; }
 .go { padding: 14px 22px; border: 0; border-radius: 0; background: var(--text); color: var(--desk); white-space: nowrap; transition: transform 120ms ease-out; }
 .go:active { transform: scale(0.97); }
+.handy { margin: 0 0 6px; font-size: 15px; }
 .go.quiet { background: none; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text); }
 .go:disabled { opacity: 0.75; cursor: wait; }
 .link { min-height: 44px; padding: 13px 2px; border: 0; background: none; font-weight: 400; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
