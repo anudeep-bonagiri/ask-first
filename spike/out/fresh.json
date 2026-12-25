@@ -1,0 +1,1703 @@
+{
+ "plan": "docs/FRESH_TEST.md",
+ "threshold": 0.5,
+ "names": {
+  "ask-first": "Ask First",
+  "vanguard": "Vanguard",
+  "desklib": "Desklib",
+  "tmr": "TMR",
+  "fakespot": "Fakespot",
+  "hc3": "HC3",
+  "openai": "OpenAI 2019"
+ },
+ "groups": {
+  "human": {
+   "texts": 4000,
+   "essays": {
+    "ask-first": {
+     "flagged": 49,
+     "total": 4000,
+     "refused": 0,
+     "interval": [
+      0.9,
+      1.6
+     ]
+    },
+    "vanguard": {
+     "flagged": 1446,
+     "total": 4000,
+     "refused": 0,
+     "interval": [
+      34.7,
+      37.7
+     ]
+    },
+    "desklib": {
+     "flagged": 202,
+     "total": 4000,
+     "refused": 0,
+     "interval": [
+      4.4,
+      5.8
+     ]
+    },
+    "tmr": {
+     "flagged": 1990,
+     "total": 4000,
+     "refused": 0,
+     "interval": [
+      48.2,
+      51.3
+     ]
+    },
+    "fakespot": {
+     "flagged": 298,
+     "total": 4000,
+     "refused": 0,
+     "interval": [
+      6.7,
+      8.3
+     ]
+    },
+    "hc3": {
+     "flagged": 570,
+     "total": 4000,
+     "refused": 0,
+     "interval": [
+      13.2,
+      15.4
+     ]
+    },
+    "openai": {
+     "flagged": 120,
+     "total": 4000,
+     "refused": 0,
+     "interval": [
+      2.5,
+      3.6
+     ]
+    }
+   },
+   "paragraphs": {
+    "ask-first": {
+     "flagged": 1245,
+     "total": 15737,
+     "refused": 1922,
+     "interval": [
+      7.5,
+      8.3
+     ]
+    },
+    "vanguard": {
+     "flagged": 2103,
+     "total": 15737,
+     "refused": 1922,
+     "interval": [
+      12.8,
+      13.9
+     ]
+    },
+    "desklib": {
+     "flagged": 7833,
+     "total": 17659,
+     "refused": 0,
+     "interval": [
+      43.6,
+      45.1
+     ]
+    },
+    "tmr": {
+     "flagged": 11732,
+     "total": 17659,
+     "refused": 0,
+     "interval": [
+      65.7,
+      67.1
+     ]
+    },
+    "fakespot": {
+     "flagged": 5509,
+     "total": 17659,
+     "refused": 0,
+     "interval": [
+      30.5,
+      31.9
+     ]
+    },
+    "hc3": {
+     "flagged": 7511,
+     "total": 17659,
+     "refused": 0,
+     "interval": [
+      41.8,
+      43.3
+     ]
+    },
+    "openai": {
+     "flagged": 3268,
+     "total": 17659,
+     "refused": 0,
+     "interval": [
+      17.9,
+      19.1
+     ]
+    }
+   },
+   "any_paragraph": {
+    "ask-first": {
+     "flagged": 910,
+     "total": 3907,
+     "refused": 93,
+     "interval": [
+      22.0,
+      24.6
+     ]
+    },
+    "vanguard": {
+     "flagged": 1350,
+     "total": 3907,
+     "refused": 93,
+     "interval": [
+      33.1,
+      36.1
+     ]
+    },
+    "desklib": {
+     "flagged": 3372,
+     "total": 3977,
+     "refused": 23,
+     "interval": [
+      83.6,
+      85.9
+     ]
+    },
+    "tmr": {
+     "flagged": 3598,
+     "total": 3977,
+     "refused": 23,
+     "interval": [
+      89.5,
+      91.3
+     ]
+    },
+    "fakespot": {
+     "flagged": 2295,
+     "total": 3977,
+     "refused": 23,
+     "interval": [
+      56.2,
+      59.2
+     ]
+    },
+    "hc3": {
+     "flagged": 2795,
+     "total": 3977,
+     "refused": 23,
+     "interval": [
+      68.8,
+      71.7
+     ]
+    },
+    "openai": {
+     "flagged": 1992,
+     "total": 3977,
+     "refused": 23,
+     "interval": [
+      48.5,
+      51.6
+     ]
+    }
+   }
+  },
+  "learners": {
+   "texts": 1187,
+   "essays": {
+    "ask-first": {
+     "flagged": 14,
+     "total": 1187,
+     "refused": 0,
+     "interval": [
+      0.7,
+      2.0
+     ]
+    },
+    "vanguard": {
+     "flagged": 321,
+     "total": 1187,
+     "refused": 0,
+     "interval": [
+      24.6,
+      29.6
+     ]
+    },
+    "desklib": {
+     "flagged": 101,
+     "total": 1187,
+     "refused": 0,
+     "interval": [
+      7.1,
+      10.2
+     ]
+    },
+    "tmr": {
+     "flagged": 305,
+     "total": 1187,
+     "refused": 0,
+     "interval": [
+      23.3,
+      28.3
+     ]
+    },
+    "fakespot": {
+     "flagged": 30,
+     "total": 1187,
+     "refused": 0,
+     "interval": [
+      1.8,
+      3.6
+     ]
+    },
+    "hc3": {
+     "flagged": 184,
+     "total": 1187,
+     "refused": 0,
+     "interval": [
+      13.6,
+      17.7
+     ]
+    },
+    "openai": {
+     "flagged": 19,
+     "total": 1187,
+     "refused": 0,
+     "interval": [
+      1.0,
+      2.5
+     ]
+    }
+   },
+   "paragraphs": {
+    "ask-first": {
+     "flagged": 185,
+     "total": 3872,
+     "refused": 560,
+     "interval": [
+      4.1,
+      5.5
+     ]
+    },
+    "vanguard": {
+     "flagged": 389,
+     "total": 3872,
+     "refused": 560,
+     "interval": [
+      9.1,
+      11.0
+     ]
+    },
+    "desklib": {
+     "flagged": 2170,
+     "total": 4432,
+     "refused": 0,
+     "interval": [
+      47.5,
+      50.4
+     ]
+    },
+    "tmr": {
+     "flagged": 2372,
+     "total": 4432,
+     "refused": 0,
+     "interval": [
+      52.0,
+      55.0
+     ]
+    },
+    "fakespot": {
+     "flagged": 737,
+     "total": 4432,
+     "refused": 0,
+     "interval": [
+      15.6,
+      17.8
+     ]
+    },
+    "hc3": {
+     "flagged": 1426,
+     "total": 4432,
+     "refused": 0,
+     "interval": [
+      30.8,
+      33.6
+     ]
+    },
+    "openai": {
+     "flagged": 617,
+     "total": 4432,
+     "refused": 0,
+     "interval": [
+      12.9,
+      15.0
+     ]
+    }
+   },
+   "any_paragraph": {
+    "ask-first": {
+     "flagged": 146,
+     "total": 1175,
+     "refused": 12,
+     "interval": [
+      10.7,
+      14.4
+     ]
+    },
+    "vanguard": {
+     "flagged": 288,
+     "total": 1175,
+     "refused": 12,
+     "interval": [
+      22.1,
+      27.1
+     ]
+    },
+    "desklib": {
+     "flagged": 998,
+     "total": 1186,
+     "refused": 1,
+     "interval": [
+      82.0,
+      86.1
+     ]
+    },
+    "tmr": {
+     "flagged": 942,
+     "total": 1186,
+     "refused": 1,
+     "interval": [
+      77.0,
+      81.6
+     ]
+    },
+    "fakespot": {
+     "flagged": 453,
+     "total": 1186,
+     "refused": 1,
+     "interval": [
+      35.5,
+      41.0
+     ]
+    },
+    "hc3": {
+     "flagged": 683,
+     "total": 1186,
+     "refused": 1,
+     "interval": [
+      54.8,
+      60.4
+     ]
+    },
+    "openai": {
+     "flagged": 448,
+     "total": 1186,
+     "refused": 1,
+     "interval": [
+      35.1,
+      40.6
+     ]
+    }
+   }
+  },
+  "not_learners": {
+   "texts": 3788,
+   "essays": {
+    "ask-first": {
+     "flagged": 47,
+     "total": 3788,
+     "refused": 0,
+     "interval": [
+      0.9,
+      1.6
+     ]
+    },
+    "vanguard": {
+     "flagged": 1383,
+     "total": 3788,
+     "refused": 0,
+     "interval": [
+      35.0,
+      38.1
+     ]
+    },
+    "desklib": {
+     "flagged": 189,
+     "total": 3788,
+     "refused": 0,
+     "interval": [
+      4.3,
+      5.7
+     ]
+    },
+    "tmr": {
+     "flagged": 1928,
+     "total": 3788,
+     "refused": 0,
+     "interval": [
+      49.3,
+      52.5
+     ]
+    },
+    "fakespot": {
+     "flagged": 288,
+     "total": 3788,
+     "refused": 0,
+     "interval": [
+      6.8,
+      8.5
+     ]
+    },
+    "hc3": {
+     "flagged": 536,
+     "total": 3788,
+     "refused": 0,
+     "interval": [
+      13.1,
+      15.3
+     ]
+    },
+    "openai": {
+     "flagged": 116,
+     "total": 3788,
+     "refused": 0,
+     "interval": [
+      2.6,
+      3.7
+     ]
+    }
+   },
+   "paragraphs": {
+    "ask-first": {
+     "flagged": 1206,
+     "total": 15038,
+     "refused": 1817,
+     "interval": [
+      7.6,
+      8.5
+     ]
+    },
+    "vanguard": {
+     "flagged": 2029,
+     "total": 15038,
+     "refused": 1817,
+     "interval": [
+      13.0,
+      14.0
+     ]
+    },
+    "desklib": {
+     "flagged": 7457,
+     "total": 16855,
+     "refused": 0,
+     "interval": [
+      43.5,
+      45.0
+     ]
+    },
+    "tmr": {
+     "flagged": 11309,
+     "total": 16855,
+     "refused": 0,
+     "interval": [
+      66.4,
+      67.8
+     ]
+    },
+    "fakespot": {
+     "flagged": 5368,
+     "total": 16855,
+     "refused": 0,
+     "interval": [
+      31.1,
+      32.6
+     ]
+    },
+    "hc3": {
+     "flagged": 7251,
+     "total": 16855,
+     "refused": 0,
+     "interval": [
+      42.3,
+      43.8
+     ]
+    },
+    "openai": {
+     "flagged": 3152,
+     "total": 16855,
+     "refused": 0,
+     "interval": [
+      18.1,
+      19.3
+     ]
+    }
+   },
+   "any_paragraph": {
+    "ask-first": {
+     "flagged": 879,
+     "total": 3697,
+     "refused": 91,
+     "interval": [
+      22.4,
+      25.2
+     ]
+    },
+    "vanguard": {
+     "flagged": 1299,
+     "total": 3697,
+     "refused": 91,
+     "interval": [
+      33.6,
+      36.7
+     ]
+    },
+    "desklib": {
+     "flagged": 3192,
+     "total": 3765,
+     "refused": 23,
+     "interval": [
+      83.6,
+      85.9
+     ]
+    },
+    "tmr": {
+     "flagged": 3431,
+     "total": 3765,
+     "refused": 23,
+     "interval": [
+      90.2,
+      92.0
+     ]
+    },
+    "fakespot": {
+     "flagged": 2203,
+     "total": 3765,
+     "refused": 23,
+     "interval": [
+      56.9,
+      60.1
+     ]
+    },
+    "hc3": {
+     "flagged": 2675,
+     "total": 3765,
+     "refused": 23,
+     "interval": [
+      69.6,
+      72.5
+     ]
+    },
+    "openai": {
+     "flagged": 1909,
+     "total": 3765,
+     "refused": 23,
+     "interval": [
+      49.1,
+      52.3
+     ]
+    }
+   }
+  },
+  "machine": {
+   "texts": 2200,
+   "essays": {
+    "ask-first": {
+     "flagged": 2126,
+     "total": 2200,
+     "refused": 0,
+     "interval": [
+      95.8,
+      97.3
+     ]
+    },
+    "vanguard": {
+     "flagged": 2189,
+     "total": 2200,
+     "refused": 0,
+     "interval": [
+      99.1,
+      99.7
+     ]
+    },
+    "desklib": {
+     "flagged": 2196,
+     "total": 2200,
+     "refused": 0,
+     "interval": [
+      99.5,
+      99.9
+     ]
+    },
+    "tmr": {
+     "flagged": 2136,
+     "total": 2200,
+     "refused": 0,
+     "interval": [
+      96.3,
+      97.7
+     ]
+    },
+    "fakespot": {
+     "flagged": 2171,
+     "total": 2200,
+     "refused": 0,
+     "interval": [
+      98.1,
+      99.1
+     ]
+    },
+    "hc3": {
+     "flagged": 1620,
+     "total": 2200,
+     "refused": 0,
+     "interval": [
+      71.8,
+      75.4
+     ]
+    },
+    "openai": {
+     "flagged": 1235,
+     "total": 2200,
+     "refused": 0,
+     "interval": [
+      54.1,
+      58.2
+     ]
+    }
+   },
+   "paragraphs": {
+    "ask-first": {
+     "flagged": 10030,
+     "total": 10530,
+     "refused": 1196,
+     "interval": [
+      94.8,
+      95.6
+     ]
+    },
+    "vanguard": {
+     "flagged": 10249,
+     "total": 10530,
+     "refused": 1196,
+     "interval": [
+      97.0,
+      97.6
+     ]
+    },
+    "desklib": {
+     "flagged": 11645,
+     "total": 11726,
+     "refused": 0,
+     "interval": [
+      99.1,
+      99.4
+     ]
+    },
+    "tmr": {
+     "flagged": 11526,
+     "total": 11726,
+     "refused": 0,
+     "interval": [
+      98.0,
+      98.5
+     ]
+    },
+    "fakespot": {
+     "flagged": 11526,
+     "total": 11726,
+     "refused": 0,
+     "interval": [
+      98.0,
+      98.5
+     ]
+    },
+    "hc3": {
+     "flagged": 10049,
+     "total": 11726,
+     "refused": 0,
+     "interval": [
+      85.1,
+      86.3
+     ]
+    },
+    "openai": {
+     "flagged": 7231,
+     "total": 11726,
+     "refused": 0,
+     "interval": [
+      60.8,
+      62.5
+     ]
+    }
+   },
+   "any_paragraph": {
+    "ask-first": {
+     "flagged": 2183,
+     "total": 2195,
+     "refused": 5,
+     "interval": [
+      99.0,
+      99.7
+     ]
+    },
+    "vanguard": {
+     "flagged": 2189,
+     "total": 2195,
+     "refused": 5,
+     "interval": [
+      99.4,
+      99.9
+     ]
+    },
+    "desklib": {
+     "flagged": 2199,
+     "total": 2199,
+     "refused": 1,
+     "interval": [
+      99.8,
+      100.0
+     ]
+    },
+    "tmr": {
+     "flagged": 2197,
+     "total": 2199,
+     "refused": 1,
+     "interval": [
+      99.7,
+      100.0
+     ]
+    },
+    "fakespot": {
+     "flagged": 2197,
+     "total": 2199,
+     "refused": 1,
+     "interval": [
+      99.7,
+      100.0
+     ]
+    },
+    "hc3": {
+     "flagged": 2176,
+     "total": 2199,
+     "refused": 1,
+     "interval": [
+      98.4,
+      99.3
+     ]
+    },
+    "openai": {
+     "flagged": 1891,
+     "total": 2199,
+     "refused": 1,
+     "interval": [
+      84.5,
+      87.4
+     ]
+    }
+   }
+  },
+  "machine_2026": {
+   "texts": 600,
+   "essays": {
+    "ask-first": {
+     "flagged": 550,
+     "total": 600,
+     "refused": 0,
+     "interval": [
+      89.2,
+      93.6
+     ]
+    },
+    "vanguard": {
+     "flagged": 600,
+     "total": 600,
+     "refused": 0,
+     "interval": [
+      99.4,
+      100.0
+     ]
+    },
+    "desklib": {
+     "flagged": 600,
+     "total": 600,
+     "refused": 0,
+     "interval": [
+      99.4,
+      100.0
+     ]
+    },
+    "tmr": {
+     "flagged": 550,
+     "total": 600,
+     "refused": 0,
+     "interval": [
+      89.2,
+      93.6
+     ]
+    },
+    "fakespot": {
+     "flagged": 576,
+     "total": 600,
+     "refused": 0,
+     "interval": [
+      94.1,
+      97.3
+     ]
+    },
+    "hc3": {
+     "flagged": 306,
+     "total": 600,
+     "refused": 0,
+     "interval": [
+      47.0,
+      55.0
+     ]
+    },
+    "openai": {
+     "flagged": 62,
+     "total": 600,
+     "refused": 0,
+     "interval": [
+      8.1,
+      13.0
+     ]
+    }
+   },
+   "paragraphs": {
+    "ask-first": {
+     "flagged": 3059,
+     "total": 3262,
+     "refused": 78,
+     "interval": [
+      92.9,
+      94.6
+     ]
+    },
+    "vanguard": {
+     "flagged": 3236,
+     "total": 3262,
+     "refused": 78,
+     "interval": [
+      98.8,
+      99.5
+     ]
+    },
+    "desklib": {
+     "flagged": 3310,
+     "total": 3340,
+     "refused": 0,
+     "interval": [
+      98.7,
+      99.4
+     ]
+    },
+    "tmr": {
+     "flagged": 3175,
+     "total": 3340,
+     "refused": 0,
+     "interval": [
+      94.3,
+      95.7
+     ]
+    },
+    "fakespot": {
+     "flagged": 3267,
+     "total": 3340,
+     "refused": 0,
+     "interval": [
+      97.3,
+      98.3
+     ]
+    },
+    "hc3": {
+     "flagged": 2887,
+     "total": 3340,
+     "refused": 0,
+     "interval": [
+      85.2,
+      87.6
+     ]
+    },
+    "openai": {
+     "flagged": 1086,
+     "total": 3340,
+     "refused": 0,
+     "interval": [
+      30.9,
+      34.1
+     ]
+    }
+   },
+   "any_paragraph": {
+    "ask-first": {
+     "flagged": 599,
+     "total": 600,
+     "refused": 0,
+     "interval": [
+      99.1,
+      100.0
+     ]
+    },
+    "vanguard": {
+     "flagged": 600,
+     "total": 600,
+     "refused": 0,
+     "interval": [
+      99.4,
+      100.0
+     ]
+    },
+    "desklib": {
+     "flagged": 600,
+     "total": 600,
+     "refused": 0,
+     "interval": [
+      99.4,
+      100.0
+     ]
+    },
+    "tmr": {
+     "flagged": 600,
+     "total": 600,
+     "refused": 0,
+     "interval": [
+      99.4,
+      100.0
+     ]
+    },
+    "fakespot": {
+     "flagged": 600,
+     "total": 600,
+     "refused": 0,
+     "interval": [
+      99.4,
+      100.0
+     ]
+    },
+    "hc3": {
+     "flagged": 599,
+     "total": 600,
+     "refused": 0,
+     "interval": [
+      99.1,
+      100.0
+     ]
+    },
+    "openai": {
+     "flagged": 439,
+     "total": 600,
+     "refused": 0,
+     "interval": [
+      69.5,
+      76.6
+     ]
+    }
+   }
+  },
+  "machine_2023": {
+   "texts": 1600,
+   "essays": {
+    "ask-first": {
+     "flagged": 1576,
+     "total": 1600,
+     "refused": 0,
+     "interval": [
+      97.8,
+      99.0
+     ]
+    },
+    "vanguard": {
+     "flagged": 1589,
+     "total": 1600,
+     "refused": 0,
+     "interval": [
+      98.8,
+      99.6
+     ]
+    },
+    "desklib": {
+     "flagged": 1596,
+     "total": 1600,
+     "refused": 0,
+     "interval": [
+      99.4,
+      99.9
+     ]
+    },
+    "tmr": {
+     "flagged": 1586,
+     "total": 1600,
+     "refused": 0,
+     "interval": [
+      98.5,
+      99.5
+     ]
+    },
+    "fakespot": {
+     "flagged": 1595,
+     "total": 1600,
+     "refused": 0,
+     "interval": [
+      99.3,
+      99.9
+     ]
+    },
+    "hc3": {
+     "flagged": 1314,
+     "total": 1600,
+     "refused": 0,
+     "interval": [
+      80.2,
+      83.9
+     ]
+    },
+    "openai": {
+     "flagged": 1173,
+     "total": 1600,
+     "refused": 0,
+     "interval": [
+      71.1,
+      75.4
+     ]
+    }
+   },
+   "paragraphs": {
+    "ask-first": {
+     "flagged": 6971,
+     "total": 7268,
+     "refused": 1118,
+     "interval": [
+      95.4,
+      96.3
+     ]
+    },
+    "vanguard": {
+     "flagged": 7013,
+     "total": 7268,
+     "refused": 1118,
+     "interval": [
+      96.0,
+      96.9
+     ]
+    },
+    "desklib": {
+     "flagged": 8335,
+     "total": 8386,
+     "refused": 0,
+     "interval": [
+      99.2,
+      99.5
+     ]
+    },
+    "tmr": {
+     "flagged": 8351,
+     "total": 8386,
+     "refused": 0,
+     "interval": [
+      99.4,
+      99.7
+     ]
+    },
+    "fakespot": {
+     "flagged": 8259,
+     "total": 8386,
+     "refused": 0,
+     "interval": [
+      98.2,
+      98.7
+     ]
+    },
+    "hc3": {
+     "flagged": 7162,
+     "total": 8386,
+     "refused": 0,
+     "interval": [
+      84.6,
+      86.1
+     ]
+    },
+    "openai": {
+     "flagged": 6145,
+     "total": 8386,
+     "refused": 0,
+     "interval": [
+      72.3,
+      74.2
+     ]
+    }
+   },
+   "any_paragraph": {
+    "ask-first": {
+     "flagged": 1584,
+     "total": 1595,
+     "refused": 5,
+     "interval": [
+      98.8,
+      99.6
+     ]
+    },
+    "vanguard": {
+     "flagged": 1589,
+     "total": 1595,
+     "refused": 5,
+     "interval": [
+      99.2,
+      99.8
+     ]
+    },
+    "desklib": {
+     "flagged": 1599,
+     "total": 1599,
+     "refused": 1,
+     "interval": [
+      99.8,
+      100.0
+     ]
+    },
+    "tmr": {
+     "flagged": 1597,
+     "total": 1599,
+     "refused": 1,
+     "interval": [
+      99.5,
+      100.0
+     ]
+    },
+    "fakespot": {
+     "flagged": 1597,
+     "total": 1599,
+     "refused": 1,
+     "interval": [
+      99.5,
+      100.0
+     ]
+    },
+    "hc3": {
+     "flagged": 1577,
+     "total": 1599,
+     "refused": 1,
+     "interval": [
+      97.9,
+      99.1
+     ]
+    },
+    "openai": {
+     "flagged": 1452,
+     "total": 1599,
+     "refused": 1,
+     "interval": [
+      89.3,
+      92.1
+     ]
+    }
+   }
+  },
+  "styled": {
+   "texts": 500,
+   "essays": {
+    "ask-first": {
+     "flagged": 354,
+     "total": 500,
+     "refused": 0,
+     "interval": [
+      66.7,
+      74.6
+     ]
+    },
+    "vanguard": {
+     "flagged": 388,
+     "total": 500,
+     "refused": 0,
+     "interval": [
+      73.7,
+      81.0
+     ]
+    },
+    "desklib": {
+     "flagged": 493,
+     "total": 500,
+     "refused": 0,
+     "interval": [
+      97.1,
+      99.3
+     ]
+    },
+    "tmr": {
+     "flagged": 393,
+     "total": 500,
+     "refused": 0,
+     "interval": [
+      74.8,
+      82.0
+     ]
+    },
+    "fakespot": {
+     "flagged": 353,
+     "total": 500,
+     "refused": 0,
+     "interval": [
+      66.5,
+      74.4
+     ]
+    },
+    "hc3": {
+     "flagged": 335,
+     "total": 500,
+     "refused": 0,
+     "interval": [
+      62.8,
+      71.0
+     ]
+    },
+    "openai": {
+     "flagged": 406,
+     "total": 500,
+     "refused": 0,
+     "interval": [
+      77.5,
+      84.4
+     ]
+    }
+   },
+   "paragraphs": {
+    "ask-first": {
+     "flagged": 1222,
+     "total": 1851,
+     "refused": 274,
+     "interval": [
+      63.8,
+      68.1
+     ]
+    },
+    "vanguard": {
+     "flagged": 1246,
+     "total": 1851,
+     "refused": 274,
+     "interval": [
+      65.1,
+      69.4
+     ]
+    },
+    "desklib": {
+     "flagged": 2065,
+     "total": 2125,
+     "refused": 0,
+     "interval": [
+      96.4,
+      97.8
+     ]
+    },
+    "tmr": {
+     "flagged": 1849,
+     "total": 2125,
+     "refused": 0,
+     "interval": [
+      85.5,
+      88.4
+     ]
+    },
+    "fakespot": {
+     "flagged": 1630,
+     "total": 2125,
+     "refused": 0,
+     "interval": [
+      74.9,
+      78.5
+     ]
+    },
+    "hc3": {
+     "flagged": 1593,
+     "total": 2125,
+     "refused": 0,
+     "interval": [
+      73.1,
+      76.8
+     ]
+    },
+    "openai": {
+     "flagged": 1748,
+     "total": 2125,
+     "refused": 0,
+     "interval": [
+      80.6,
+      83.8
+     ]
+    }
+   },
+   "any_paragraph": {
+    "ask-first": {
+     "flagged": 381,
+     "total": 492,
+     "refused": 8,
+     "interval": [
+      73.5,
+      80.9
+     ]
+    },
+    "vanguard": {
+     "flagged": 389,
+     "total": 492,
+     "refused": 8,
+     "interval": [
+      75.3,
+      82.4
+     ]
+    },
+    "desklib": {
+     "flagged": 496,
+     "total": 498,
+     "refused": 2,
+     "interval": [
+      98.5,
+      99.9
+     ]
+    },
+    "tmr": {
+     "flagged": 465,
+     "total": 498,
+     "refused": 2,
+     "interval": [
+      90.8,
+      95.2
+     ]
+    },
+    "fakespot": {
+     "flagged": 426,
+     "total": 498,
+     "refused": 2,
+     "interval": [
+      82.2,
+      88.4
+     ]
+    },
+    "hc3": {
+     "flagged": 425,
+     "total": 498,
+     "refused": 2,
+     "interval": [
+      82.0,
+      88.2
+     ]
+    },
+    "openai": {
+     "flagged": 477,
+     "total": 498,
+     "refused": 2,
+     "interval": [
+      93.6,
+      97.2
+     ]
+    }
+   }
+  }
+ },
+ "right": {
+  "essays": {
+   "ask-first": 6077,
+   "vanguard": 4743,
+   "desklib": 5994,
+   "tmr": 4146,
+   "fakespot": 5873,
+   "hc3": 5050,
+   "openai": 5115
+  },
+  "paragraphs": {
+   "ask-first": 24522,
+   "vanguard": 23883,
+   "desklib": 21471,
+   "tmr": 17453,
+   "fakespot": 23676,
+   "hc3": 20197,
+   "openai": 21622
+  }
+ },
+ "right_of": {
+  "essays": {
+   "ask-first": 6200,
+   "vanguard": 6200,
+   "desklib": 6200,
+   "tmr": 6200,
+   "fakespot": 6200,
+   "hc3": 6200,
+   "openai": 6200
+  },
+  "paragraphs": {
+   "ask-first": 26267,
+   "vanguard": 26267,
+   "desklib": 29385,
+   "tmr": 29385,
+   "fakespot": 29385,
+   "hc3": 29385,
+   "openai": 29385
+  }
+ },
+ "by_model": {
+  "claude-sonnet-5-5": {
+   "essays": {
+    "flagged": 131,
+    "total": 150,
+    "refused": 0,
+    "interval": [
+     81.1,
+     91.7
+    ]
+   },
+   "paragraphs": {
+    "flagged": 771,
+    "total": 877,
+    "refused": 18,
+    "interval": [
+     85.6,
+     89.9
+    ]
+   }
+  },
+  "gpt-5.4-mini": {
+   "essays": {
+    "flagged": 150,
+    "total": 150,
+    "refused": 0,
+    "interval": [
+     97.5,
+     100.0
+    ]
+   },
+   "paragraphs": {
+    "flagged": 780,
+    "total": 782,
+    "refused": 27,
+    "interval": [
+     99.1,
+     99.9
+    ]
+   }
+  },
+  "claude-haiku-5-5": {
+   "essays": {
+    "flagged": 133,
+    "total": 150,
+    "refused": 0,
+    "interval": [
+     82.6,
+     92.8
+    ]
+   },
+   "paragraphs": {
+    "flagged": 792,
+    "total": 846,
+    "refused": 22,
+    "interval": [
+     91.8,
+     95.1
+    ]
+   }
+  },
+  "gemini-3.8-flash": {
+   "essays": {
+    "flagged": 136,
+    "total": 150,
+    "refused": 0,
+    "interval": [
+     84.9,
+     94.4
+    ]
+   },
+   "paragraphs": {
+    "flagged": 716,
+    "total": 757,
+    "refused": 11,
+    "interval": [
+     92.7,
+     96.0
+    ]
+   }
+  },
+  "ChatGPT": {
+   "essays": {
+    "flagged": 195,
+    "total": 200,
+    "refused": 0,
+    "interval": [
+     94.3,
+     98.9
+    ]
+   },
+   "paragraphs": {
+    "flagged": 606,
+    "total": 642,
+    "refused": 32,
+    "interval": [
+     92.3,
+     95.9
+    ]
+   }
+  },
+  "Cohere Command": {
+   "essays": {
+    "flagged": 198,
+    "total": 200,
+    "refused": 0,
+    "interval": [
+     96.4,
+     99.7
+    ]
+   },
+   "paragraphs": {
+    "flagged": 781,
+    "total": 822,
+    "refused": 98,
+    "interval": [
+     93.3,
+     96.3
+    ]
+   }
+  },
+  "Falcon 180B": {
+   "essays": {
+    "flagged": 198,
+    "total": 200,
+    "refused": 0,
+    "interval": [
+     96.4,
+     99.7
+    ]
+   },
+   "paragraphs": {
+    "flagged": 845,
+    "total": 864,
+    "refused": 99,
+    "interval": [
+     96.6,
+     98.6
+    ]
+   }
+  },
+  "GPT-4": {
+   "essays": {
+    "flagged": 189,
+    "total": 200,
+    "refused": 0,
+    "interval": [
+     90.4,
+     96.9
+    ]
+   },
+   "paragraphs": {
+    "flagged": 1131,
+    "total": 1238,
+    "refused": 66,
+    "interval": [
+     89.7,
+     92.8
+    ]
+   }
+  },
+  "Llama 2 70B": {
+   "essays": {
+    "flagged": 200,
+    "total": 200,
+    "refused": 0,
+    "interval": [
+     98.1,
+     100.0
+    ]
+   },
+   "paragraphs": {
+    "flagged": 886,
+    "total": 920,
+    "refused": 229,
+    "interval": [
+     94.9,
+     97.3
+    ]
+   }
+  },
+  "Llama 2 chat": {
+   "essays": {
+    "flagged": 200,
+    "total": 200,
+    "refused": 0,
+    "interval": [
+     98.1,
+     100.0
+    ]
+   },
+   "paragraphs": {
+    "flagged": 831,
+    "total": 834,
+    "refused": 147,
+    "interval": [
+     98.9,
+     99.9
+    ]
+   }
+  },
+  "Mistral 7B": {
+   "essays": {
+    "flagged": 196,
+    "total": 200,
+    "refused": 0,
+    "interval": [
+     95.0,
+     99.2
+    ]
+   },
+   "paragraphs": {
+    "flagged": 931,
+    "total": 961,
+    "refused": 57,
+    "interval": [
+     95.6,
+     97.8
+    ]
+   }
+  },
+  "PaLM": {
+   "essays": {
+    "flagged": 200,
+    "total": 200,
+    "refused": 0,
+    "interval": [
+     98.1,
+     100.0
+    ]
+   },
+   "paragraphs": {
+    "flagged": 960,
+    "total": 987,
+    "refused": 390,
+    "interval": [
+     96.0,
+     98.1
+    ]
+   }
+  },
+  "Llama trained on PERSUADE": {
+   "essays": {
+    "flagged": 354,
+    "total": 500,
+    "refused": 0,
+    "interval": [
+     66.7,
+     74.6
+    ]
+   },
+   "paragraphs": {
+    "flagged": 1222,
+    "total": 1851,
+    "refused": 274,
+    "interval": [
+     63.8,
+     68.1
+    ]
+   }
+  }
+ }
+}

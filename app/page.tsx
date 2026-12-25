@@ -6,6 +6,7 @@ import finished from "@/lib/finished.json";
 import benchRun from "@/spike/out/bench.json";
 import singleRun from "@/spike/out/paragraphs.json";
 import famous from "@/spike/out/famous.json";
+import freshRun from "@/spike/out/fresh.json";
 import { AGREE, cannotTell, CLOSE_GAP, shown } from "@/lib/core";
 import questions from "@/lib/questions.json";
 import { Machine, refusalNotes, type Slip, type Lane } from "./Machine";
@@ -36,6 +37,9 @@ const [us] = bench.detectors;
 const [one] = single.detectors; // the same rule on single paragraphs, spike/paragraphs.py
 const oneVanguard = single.detectors.find((d) => d.id === "blueturboguy07/gpthero")!;
 const n = (x: number) => x.toLocaleString("en-US");
+// The same rule on student essays it was not chosen on, spike/fresh_count.py. The plan is docs/FRESH_TEST.md.
+const fresh = (group: "human" | "learners" | "machine" | "machine_2026" | "styled", what: "essays" | "paragraphs" | "any_paragraph" = "essays") => freshRun.groups[group][what]["ask-first"];
+const FRESH_PLAN = "https://github.com/anudeep-bonagiri/ask-first/blob/master/docs/FRESH_TEST.md";
 const ours = bench.detectors.filter((d) => AGREE.includes(d.id));
 const PASTE = "Paste your own essay";
 // "Desklib AI text detector (2025)" is "Desklib" in the first column of a table.
@@ -418,6 +422,9 @@ export default function Page() {
           <p>
             On single paragraphs, which is what this page scores, it wrongly flags {one.human.flagged} of {one.human.total} real ones and catches {one.machine.flagged} of {one.machine.total} machine ones.
           </p>
+          <p>
+            On {n(fresh("human").total)} student essays I didn&rsquo;t choose it on, it wrongly flags {n(fresh("human").flagged)}. But {n(fresh("human", "any_paragraph").flagged)} of {n(fresh("human", "any_paragraph").total)} get at least one paragraph wrongly flagged.
+          </p>
           <table>
             <thead>
               <tr><th>Essays I chose the rule on</th><th>Machine essays caught, of {us.machine.total}</th><th>Real essays wrongly flagged, of {us.human.total}</th><th>English learners among those, of {us.learners.total}</th></tr>
@@ -507,9 +514,14 @@ export default function Page() {
             <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>.
           </p>
 
-          <h3>The two essay tests</h3>
+          <h3>The three essay tests</h3>
           <p>
-            I compared {bench.split.rules} rules from {bench.split.tried} open detectors on the first set ({us.total} essays, <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>, MIT license, by English learners, other students and GPT-3.5) and picked one. Choosing on random halves of it, the same rule won {bench.split.same_rule} of {bench.split.runs} times.
+            The newest test uses essays I didn&rsquo;t choose the rule on, and I <a href={FRESH_PLAN} target="_blank" rel="noopener noreferrer">wrote the plan down first</a>. It wrongly flags {n(fresh("human").flagged)} of {n(fresh("human").total)} real student essays and {n(fresh("learners").flagged)} of {n(fresh("learners").total)} by English learners, and catches {n(fresh("machine").flagged)} of {n(fresh("machine").total)} machine ones.
+            On paragraphs, it wrongly flags {n(fresh("human", "paragraphs").flagged)} of {n(fresh("human", "paragraphs").total)} real ones and catches {n(fresh("machine", "paragraphs").flagged)} of {n(fresh("machine", "paragraphs").total)} machine ones.
+            It&rsquo;s weaker on this year&rsquo;s models ({n(fresh("machine_2026").flagged)} of {n(fresh("machine_2026").total)} caught) and on models trained to write like these students ({n(fresh("styled").flagged)} of {n(fresh("styled").total)}). The essays are from <a href="https://github.com/scrosseye/persuade_corpus_2.0" target="_blank" rel="noopener noreferrer">PERSUADE 2.0</a> (CC BY 4.0).
+          </p>
+          <p>
+            Before that, I compared {bench.split.rules} rules from {bench.split.tried} open detectors on the first set ({us.total} essays, <a href={LIANG} target="_blank" rel="noopener noreferrer">Liang et al. 2023</a>, MIT license, by English learners, other students and GPT-3.5) and picked one. Choosing on random halves of it, the same rule won {bench.split.same_rule} of {bench.split.runs} times.
           </p>
           <p>
             The {bench.essays - us.total} real essays that GPT-4 polished are in neither count. The rule flags {POLISHED} of them, so it cannot tell a polished essay from a machine one.
@@ -519,7 +531,7 @@ export default function Page() {
             GEDE also draws on 402 argument essays that need their own download. I did not score those.
           </p>
           <p>
-            For the paragraph test I cut the first set the way this page cuts your text and changed nothing in the rule. The {one.human.refused + one.machine.refused} paragraphs Vanguard refused as too short are not counted. On the same real paragraphs Vanguard alone wrongly flags {oneVanguard.human.flagged}. These are the essays the rule was chosen on, so it is not a test on new writing.
+            For the paragraph test I cut the first set the way this page cuts your text and changed nothing in the rule. The {one.human.refused + one.machine.refused} paragraphs Vanguard refused as too short are not counted. On the same real paragraphs Vanguard alone wrongly flags {oneVanguard.human.flagged}. These are the essays the rule was chosen on. The newest test above is the one on new writing.
           </p>
           <p>
             The cutoff is {bench.threshold} everywhere. I did not test paid detectors. All of these essays are public, so a detector may have seen some of them in training.

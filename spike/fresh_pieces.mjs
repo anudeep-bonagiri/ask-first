@@ -1,5 +1,5 @@
 // The fresh test, step 2: cut every picked text the way the page cuts a pasted essay.
-//   node spike/fresh_pieces.mjs FOLDER     reads FOLDER/fresh-raw.json, writes FOLDER/fresh-texts.json for spike/fresh_score.py
+//   node spike/fresh_pieces.mjs FOLDER     reads FOLDER/fresh-raw.json, writes FOLDER/fresh-texts.json for spike/fresh_five.py and spike/fresh_vanguard.py
 // Each row is one thing to score: a whole essay (piece -1) or one paragraph of it (piece 0, 1, 2 ...).
 import { readFileSync, writeFileSync } from "node:fs";
 import { splitParagraphs } from "../lib/core.ts";

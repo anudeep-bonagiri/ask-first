@@ -1,6 +1,6 @@
 """The fresh test, step 4: count. No models. The plan is docs/FRESH_TEST.md.
 
-  python3 spike/fresh_count.py FOLDER     packs FOLDER/scores.json into spike/out/fresh-scores.json.gz (scores and ids, no essays), then counts
+  python3 spike/fresh_count.py FOLDER     packs FOLDER/scores-NAME.json, one per detector, into spike/out/fresh-scores.json.gz (scores and ids, no essays), then counts
   python3 spike/fresh_count.py            only counts, from the files in this repo. Writes spike/out/fresh.json"""
 import gzip
 import json
@@ -16,9 +16,9 @@ D = json.load(open(os.path.join(OUT, "fresh-picked.json")))
 TEXTS = [dict(zip(D["columns"], t)) for t in D["texts"]]
 
 if len(sys.argv) > 1:
-    scores = json.load(open(os.path.join(sys.argv[1], "scores.json")))
     number = {t["id"]: i for i, t in enumerate(TEXTS)}
     order = [k for k in NAMES if k != "ask-first"]
+    scores = {k: json.load(open(os.path.join(sys.argv[1], f"scores-{k}.json"))) for k in order}
     cut = json.load(open(os.path.join(sys.argv[1], "fresh-texts.json")))
     assert all(len(scores[k]) == len(cut) for k in order)
     rows = [[number[c["id"]], c["piece"], *(scores[k][i] for k in order)] for i, c in enumerate(cut)]
