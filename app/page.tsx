@@ -63,6 +63,8 @@ const SAMPLE: Record<SampleKey, { kind: Slip["kind"]; plain: string; label: (i: 
   machine: { kind: "m", plain: "the machine essay", label: (i, n) => `A machine wrote this. GPT-3.5 essay, paragraph ${i} of ${n}.` },
 };
 const SAMPLE_KEYS = Object.keys(SAMPLE) as SampleKey[];
+// The model behind a score. Vanguard runs inside an open tool, credited with its link in the About section.
+const modelId = (id: string) => (id === "blueturboguy07/gpthero" ? "ShantanuT01/vanguard-ai-text-detector" : id);
 const wordCount = (t: string) => t.split(/\s+/).filter(Boolean).length;
 const repo = (d: { name: string; id: string }) => (d.id === "blueturboguy07/gpthero" ? `https://github.com/${d.id}` : `https://huggingface.co/${d.id}`);
 
@@ -288,7 +290,7 @@ export default function Page() {
                       <tr key={r.name}>
                         <th>
                           {r.name}
-                          <small>{det.list[i].id}. License: {det.list[i].license}. {det.list[i].warning}</small>
+                          <small>{modelId(det.list[i].id)}. License: {det.list[i].license}. {det.list[i].warning}</small>
                         </th>
                         <td><strong>{count(r.essay)}</strong><Dots scores={det.list[i].essay} threshold={det.threshold} /></td>
                         <td><strong>{count(r.watched)}</strong><Dots scores={det.list[i].watched} threshold={det.threshold} /></td>
